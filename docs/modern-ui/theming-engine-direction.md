@@ -7,11 +7,11 @@ work. It builds on milestone 1 but is not required to ship it.
 
 ## Branch map
 
-| Branch | Contains |
-| --- | --- |
-| `HazWard/UI-improvements` | milestone 1: modern layout, top bar, workspace, visual polish |
-| `HazWard/theming-engine` | this branch: engine, primitives, flag, lab, docs |
-| `HazWard/modern-ui-polish` | local working alias for the engine |
+| Branch                     | Contains                                                      |
+| -------------------------- | ------------------------------------------------------------- |
+| `HazWard/UI-improvements`  | milestone 1: modern layout, top bar, workspace, visual polish |
+| `HazWard/theming-engine`   | this branch: engine, primitives, flag, lab, docs              |
+| `HazWard/modern-ui-polish` | local working alias for the engine                            |
 
 When milestone 1 lands, rebase this branch onto `main` and open the engine PR.
 Do not merge this branch into milestone 1.
@@ -52,22 +52,63 @@ Do not merge this branch into milestone 1.
   `Segmented`. They read only `--ui-*` tokens.
 - Settings > General > Experimental primitives switches the modern toolbar and
   inspector to the primitive layer:
-  - top bar: `role="tablist"`, roving `tabindex`, arrow, Home and End keys
-  - show tools: `Segmented` instead of the legacy tab strip
-  - settings inspector: `Card` and `Button` instead of the outlined list
+    - top bar: `role="tablist"`, roving `tabindex`, arrow, Home and End keys
+    - show tools: `Segmented` instead of the legacy tab strip
+    - settings inspector: `Card` and `Button` instead of the outlined list
 - The flag is local, off by default, and only applies with the modern interface.
 
 ### Review loop
 
-- `docs/modern-ui/lab/` is a static theme lab that loads the real token and
-  modern stylesheets. It covers four themes, two densities, radius and live
-  color overrides.
-- `docs/modern-ui/lab/shots/matrix/` has the 4 x 2 screenshot matrix.
-- Four Beam reviews moved the scores from 5/4/6/7/3 to 8/8/9/9/9
-  (polish, hierarchy, density, consistency, accessibility).
-- `docs/modern-ui/theming-engine.md` documents the contract and the token
-  catalog. `docs/modern-ui/current-theming.md` documents the legacy system the
-  engine sits on.
+`docs/modern-ui/lab/` is a static theme lab that loads the real token and modern
+stylesheets. It covers four themes, two densities, radius and live color
+overrides. `docs/modern-ui/lab/shots/matrix/` has the 4 x 2 screenshot matrix.
+
+Four independent Beam-model reviews ran against that matrix. All four sessions
+are settled (`done`). The Orca CLI has no command to close a structured chat, so
+they stay in the agent list until closed from the sidebar.
+
+| Round | Session    | Polish | Hierarchy | Density | Consistency | Accessibility | Outcome                  |
+| ----- | ---------- | ------ | --------- | ------- | ----------- | ------------- | ------------------------ |
+| 1     | `de8f1588` | 5      | 4         | 6       | 7           | 3             | open problems            |
+| 2     | `e0c2a73d` | 6      | 5         | 7       | 8           | 6             | previous issues resolved |
+| 3     | `071042df` | 7      | 7         | 8       | 9           | 8             | shippable                |
+| 4     | `b1d60771` | 8      | 8         | 9       | 9           | 9             | ship                     |
+
+The scores moved for concrete reasons, not polish for its own sake:
+
+- Round 1 flagged the missing focus ring, compact type at 9.5px, switches that
+  ignored density, and status colors without a contrast floor.
+- Round 2 asked for roving keyboard navigation and a skip link, compact density
+  that also shrinks padding and gaps, and contrast-checked soft status variants.
+  It also suggested a reduced-motion switch.
+- Round 3 confirmed all three were resolved and called the lab shippable, then
+  asked for a runtime token validator as the next non-visual addition.
+- Round 4 confirmed all five dimensions at 8 or above and named the production
+  port as the next step. The flag and the first toolbar and inspector ports are
+  the result.
+
+### Follow-ups from reviews
+
+| Follow-up                                        | From   | Status                                         |
+| ------------------------------------------------ | ------ | ---------------------------------------------- |
+| Visible `:focus-visible` ring on controls        | R1     | done                                           |
+| Compact type floor raised to 10px                | R1     | done                                           |
+| Switches follow density tokens                   | R1     | done                                           |
+| Status colors and soft variants contrast-clamped | R1, R2 | done                                           |
+| One active row per group in the lab              | R1     | done                                           |
+| Roving `tabindex` and arrow keys on tablists     | R2     | lab done; top bar behind the flag; editor open |
+| Skip link                                        | R2     | lab done; app open                             |
+| Compact density drives padding and gaps          | R2     | done                                           |
+| `prefers-reduced-motion` switch                  | R2     | done                                           |
+| Runtime theme validator and WCAG audit           | R3     | open                                           |
+| Focus order and live regions in the real app     | R3, R4 | lab partly; app open                           |
+| Generic shell, not distinctive enough            | R1     | open design question                           |
+| Production toolbar and inspector port            | R4     | started behind `uiPrimitives`                  |
+| Elevation and spacing pass                       | R1, R3 | lab done; app partial                          |
+
+`docs/modern-ui/theming-engine.md` documents the contract and the token
+catalog. `docs/modern-ui/current-theming.md` documents the legacy system the
+engine sits on.
 
 ### Tests
 
