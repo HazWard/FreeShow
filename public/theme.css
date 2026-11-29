@@ -23,6 +23,9 @@ html[data-ui="modern"] {
     --ui-control: 30px;
     --ui-control-sm: 26px;
     --ui-topbar: 46px;
+    --ui-pad: 14px;
+    --ui-pad-sm: 8px;
+    --ui-gap: 12px;
 
     /* chrome type scale, fixed so a theme font size cannot break the layout */
     --ui-fs-xs: 10px;
@@ -30,6 +33,12 @@ html[data-ui="modern"] {
     --ui-fs-md: 12px;
     --ui-fs-lg: 13px;
     --ui-fs-xl: 15px;
+    --ui-fs-2xl: 20px;
+
+    /* switches follow the control scale */
+    --ui-switch-w: 32px;
+    --ui-switch-h: 18px;
+    --ui-switch-thumb-size: 14px;
 
     --ui-weight: 500;
     --ui-weight-strong: 600;
@@ -54,10 +63,13 @@ html[data-ui="modern"][data-density="compact"] {
     --ui-control: 26px;
     --ui-control-sm: 23px;
     --ui-topbar: 42px;
-    --ui-fs-xs: 9.5px;
-    --ui-fs-sm: 10.5px;
-    --ui-fs-md: 11.5px;
-    --ui-fs-lg: 12.5px;
+    --ui-fs-2xl: 18px;
+    --ui-pad: 10px;
+    --ui-pad-sm: 6px;
+    --ui-gap: 8px;
+    --ui-switch-w: 28px;
+    --ui-switch-h: 16px;
+    --ui-switch-thumb-size: 12px;
 }
 
 /* dark themes: chrome is lighter than the canvas */
@@ -116,4 +128,20 @@ html[data-ui="modern"] {
     --ui-selection: color-mix(in srgb, var(--secondary) 24%, var(--ui-canvas));
     --ui-selection-hover: color-mix(in srgb, var(--secondary) 28%, var(--ui-canvas));
     --ui-selection-border: color-mix(in srgb, var(--secondary) 55%, transparent);
+}
+
+/* one switch for reduced motion, so components do not each write their own */
+@media (prefers-reduced-motion: reduce) {
+    html[data-ui="modern"] {
+        --ui-transition: 0ms;
+    }
+
+    html[data-ui="modern"] *,
+    html[data-ui="modern"] *::before,
+    html[data-ui="modern"] *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

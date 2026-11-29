@@ -11,7 +11,10 @@ export interface ThemeUI {
     selection?: string
     live?: string
     standby?: string
+    ok?: string
     danger?: string
+    /** advanced escape hatch: any `--ui-*` or `--sh-*` custom property */
+    tokens?: Record<string, string>
 }
 
 export interface Themes {

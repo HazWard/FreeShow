@@ -55,6 +55,7 @@ export const defaultSettings: { [key in SaveListSettings]: any } = {
     customFonts: [],
     labelsDisabled: false,
     uiStyle: "classic",
+    uiPrimitives: false,
     groupNumbers: true,
     fullColors: false,
     formatNewShow: false,

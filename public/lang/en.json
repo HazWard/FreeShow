@@ -1526,7 +1526,9 @@
         "interface_classic": "Classic",
         "interface_modern": "Modern",
         "ui_style_classic": "Switch to the classic interface",
-        "ui_style_modern": "Switch to the modern interface"
+        "ui_style_modern": "Switch to the modern interface",
+        "experimental_primitives": "Experimental primitives",
+        "experimental_primitives_hint": "Use the new toolbar and inspector primitive layer in the modern interface."
     },
     "gpu": {
         "no_acceleration": "Graphics acceleration is unavailable",

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { dictionary, fullColors, groups, labelsDisabled, language, special, timeFormat, uiStyle } from "../../../stores"
+    import { dictionary, fullColors, groups, labelsDisabled, language, special, timeFormat, uiPrimitives, uiStyle } from "../../../stores"
     import { applyUIStyle } from "../../../utils/interfaceStyle"
     import { getLanguageList, setLanguage, translateText } from "../../../utils/language"
     import { isGroupHidden } from "../../../utils/profile"
@@ -70,6 +70,8 @@
         <T id="settings.interface_modern" />
     </MaterialButton>
 </div>
+
+<MaterialToggleSwitch label="settings.experimental_primitives" title="settings.experimental_primitives_hint" checked={$uiPrimitives} defaultValue={false} on:change={(event) => uiPrimitives.set(event.detail)} />
 
 <!-- SLIDES -->
 

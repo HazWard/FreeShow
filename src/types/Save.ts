@@ -61,6 +61,7 @@ export type SaveListSettings =
     | "formatNewShow"
     | "labelsDisabled"
     | "uiStyle"
+    | "uiPrimitives"
     | "language"
     | "customFonts"
     | "maxConnections"

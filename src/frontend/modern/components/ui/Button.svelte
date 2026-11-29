@@ -9,6 +9,9 @@
     export let disabled = false
     export let active = false
     export let full = false
+    export let role: string | undefined = undefined
+    export let ariaSelected: boolean | undefined = undefined
+    export let tabindex: number | undefined = undefined
 
     const dispatch = createEventDispatcher()
 
@@ -18,7 +21,7 @@
     }
 </script>
 
-<button type="button" class="ui-button {variant} {size} {$$props.class || ''}" class:active class:full {disabled} data-title={translateText(title, $dictionary)} on:click={click}>
+<button type="button" class="ui-button {variant} {size} {$$props.class || ''}" class:active class:full {disabled} {role} aria-selected={ariaSelected} {tabindex} data-title={translateText(title, $dictionary)} on:click={click}>
     <slot />
 </button>
 

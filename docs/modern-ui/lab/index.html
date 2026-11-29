@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en" data-ui="modern" data-scheme="dark" data-density="comfortable">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>FreeShow theme lab</title>
+        <link rel="stylesheet" href="../../../public/global.css" />
+        <link rel="stylesheet" href="../../../public/theme.css" />
+        <link rel="stylesheet" href="../../../public/modern.css" />
+        <style>
+            /* lab shell, built only from the modern tokens */
+            html,
+            body {
+                height: 100%;
+                overflow: hidden;
+            }
+            body {
+                display: block;
+                margin: 0;
+                background: var(--ui-canvas);
+                color: var(--ui-text);
+                font-family: var(--ui-font);
+                font-size: 13px;
+            }
+
+            .app {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+            }
+
+            .topbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                height: var(--ui-topbar);
+                padding: 0 10px;
+                background: var(--ui-chrome);
+                border-bottom: 1px solid var(--ui-border);
+            }
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: var(--ui-weight-strong);
+                font-size: var(--ui-fs-lg);
+            }
+            .brand img {
+                width: 22px;
+                height: 22px;
+                border-radius: 6px;
+            }
+            .tabs {
+                display: flex;
+                align-items: center;
+                gap: 1px;
+                padding-inline-start: 10px;
+                border-inline-start: 1px solid var(--ui-border);
+            }
+            .tab {
+                height: 28px;
+                padding: 0 10px;
+                border: 0;
+                border-radius: var(--ui-radius-sm);
+                background: transparent;
+                color: var(--ui-muted);
+                font: inherit;
+                font-size: var(--ui-fs-md);
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                cursor: pointer;
+            }
+            .tab.active {
+                color: var(--ui-text);
+                background: var(--ui-hover);
+                box-shadow: inset 0 -2px 0 var(--ui-accent);
+            }
+            .top-right {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .search {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                height: 28px;
+                min-width: 190px;
+                padding: 0 8px;
+                background: var(--ui-panel-deep);
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-sm);
+                color: var(--ui-muted);
+                font-size: var(--ui-fs-md);
+            }
+            .search kbd {
+                margin-inline-start: auto;
+            }
+
+            .body {
+                display: flex;
+                flex: 1;
+                min-height: 0;
+            }
+            .left,
+            .right {
+                width: 250px;
+                flex-shrink: 0;
+                background: var(--ui-chrome);
+                overflow: auto;
+            }
+            .left {
+                border-inline-end: 1px solid var(--ui-border);
+            }
+            .right {
+                border-inline-start: 1px solid var(--ui-border);
+                padding: 8px;
+            }
+            .center {
+                flex: 1;
+                min-width: 0;
+                overflow: auto;
+                padding: 20px;
+                background-color: var(--ui-canvas);
+                background-image: radial-gradient(color-mix(in srgb, var(--ui-text) 5%, transparent) 1px, transparent 1px);
+                background-size: 18px 18px;
+            }
+            .skip {
+                position: fixed;
+                top: 8px;
+                left: 8px;
+                z-index: 10;
+                padding: 8px 12px;
+                border-radius: var(--ui-radius-sm);
+                background: var(--ui-accent);
+                color: var(--ui-accent-text);
+                font-size: var(--ui-fs-md);
+                text-decoration: none;
+                transform: translateY(-200%);
+            }
+            .skip:focus {
+                transform: none;
+                outline: 2px solid var(--ui-accent-text);
+                outline-offset: 2px;
+            }
+
+            .section-label {
+                padding: 8px 12px 4px;
+                font-size: var(--ui-fs-xs);
+                font-weight: var(--ui-weight-strong);
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--ui-muted);
+            }
+            .nav-row {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                height: var(--ui-row);
+                padding: 0 10px;
+                margin: 1px 4px;
+                border-radius: var(--ui-radius-xs);
+                color: var(--ui-muted);
+                cursor: pointer;
+            }
+            .nav-row:hover {
+                background: var(--ui-hover);
+            }
+            .nav-row.active {
+                background: var(--ui-selection);
+                color: var(--ui-text);
+                font-weight: var(--ui-weight-strong);
+                box-shadow:
+                    inset 3px 0 0 var(--ui-accent),
+                    inset 0 0 0 1px var(--ui-selection-border);
+            }
+            .nav-row .count {
+                margin-inline-start: auto;
+                font-size: var(--ui-fs-sm);
+                opacity: 0.6;
+            }
+            .dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 3px;
+                background: var(--ui-accent);
+            }
+            .dot.muted {
+                background: var(--ui-muted);
+            }
+            .dot.live {
+                background: var(--ui-live);
+            }
+
+            .gallery {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+                gap: var(--ui-gap);
+            }
+            .card {
+                background: var(--ui-panel);
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius);
+                padding: var(--ui-pad);
+                box-shadow:
+                    inset 0 1px 0 color-mix(in srgb, var(--ui-text) 5%, transparent),
+                    0 1px 3px rgb(0 0 0 / 0.14);
+            }
+            .card h3 {
+                margin: 0 0 10px;
+                font-size: var(--ui-fs-sm);
+                font-weight: var(--ui-weight);
+                letter-spacing: 0;
+                text-transform: none;
+                color: var(--ui-muted);
+            }
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+            }
+            .stack {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .muted {
+                color: var(--ui-muted);
+            }
+            .small {
+                font-size: var(--ui-fs-sm);
+            }
+
+            /* buttons */
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                height: var(--ui-control);
+                padding: 0 11px;
+                border: 1px solid transparent;
+                border-radius: var(--ui-radius-sm);
+                background: transparent;
+                color: var(--ui-text);
+                font: inherit;
+                font-size: var(--ui-fs-md);
+                font-weight: var(--ui-weight);
+                cursor: pointer;
+            }
+            .btn:hover {
+                background: var(--ui-hover);
+            }
+            .btn.primary {
+                background: var(--ui-accent);
+                color: var(--ui-accent-text);
+            }
+            .btn.primary:hover {
+                filter: brightness(1.08);
+            }
+            .btn.secondary {
+                background: var(--ui-panel-raised);
+                border-color: var(--ui-border);
+            }
+            .btn.outline {
+                border-color: var(--ui-border-strong);
+            }
+            .btn.danger {
+                background: var(--ui-danger);
+                color: #fff;
+            }
+            .btn.icon {
+                width: var(--ui-control);
+                padding: 0;
+            }
+            .btn:disabled {
+                opacity: 0.4;
+                pointer-events: none;
+            }
+            .btn:focus-visible,
+            .tab:focus-visible,
+            .seg button:focus-visible,
+            .nav-row:focus-visible,
+            .list-row:focus-visible,
+            .input:focus-visible,
+            .swatch:focus-visible {
+                outline: 2px solid var(--ui-accent);
+                outline-offset: 1px;
+            }
+
+            /* fields */
+            .field {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
+            .field > span {
+                font-size: var(--ui-fs-xs);
+                color: var(--ui-muted);
+                letter-spacing: 0.02em;
+            }
+            .input {
+                height: var(--ui-control);
+                padding: 0 9px;
+                background: var(--ui-panel-deep);
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-sm);
+                color: var(--ui-text);
+                font: inherit;
+                font-size: var(--ui-fs-md);
+                outline: none;
+            }
+            .input:focus {
+                border-color: var(--ui-accent-border);
+                box-shadow: 0 0 0 2px var(--ui-accent-soft);
+            }
+            .select {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                cursor: pointer;
+            }
+
+            /* switch + check */
+            .switch {
+                display: inline-flex;
+                align-items: center;
+                gap: 9px;
+                color: var(--ui-text);
+                font-size: var(--ui-fs-md);
+                cursor: pointer;
+            }
+            .track {
+                position: relative;
+                width: var(--ui-switch-w, 32px);
+                height: var(--ui-switch-h, 18px);
+                background: var(--ui-switch-track);
+                border-radius: 999px;
+            }
+            .thumb {
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: var(--ui-switch-thumb-size, 14px);
+                height: var(--ui-switch-thumb-size, 14px);
+                border-radius: 50%;
+                background: var(--ui-switch-thumb);
+            }
+            .switch.on .track {
+                background: var(--ui-accent);
+            }
+            .switch.on .thumb {
+                transform: translateX(calc(var(--ui-switch-w, 32px) - var(--ui-switch-thumb-size, 14px) - 4px));
+                background: var(--ui-accent-text);
+            }
+            .check {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                font-size: var(--ui-fs-md);
+            }
+            .box {
+                display: grid;
+                place-items: center;
+                width: 15px;
+                height: 15px;
+                border: 1px solid var(--ui-border-strong);
+                border-radius: var(--ui-radius-xs);
+                color: transparent;
+                font-size: 10px;
+            }
+            .check.on .box {
+                background: var(--ui-accent);
+                border-color: var(--ui-accent);
+                color: var(--ui-accent-text);
+            }
+
+            /* segmented control */
+            .seg {
+                display: flex;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-sm);
+                background: var(--ui-panel-deep);
+                overflow: hidden;
+            }
+            .seg button {
+                flex: 1;
+                height: var(--ui-control);
+                border: 0;
+                border-inline-start: 1px solid var(--ui-border);
+                background: transparent;
+                color: var(--ui-muted);
+                font: inherit;
+                font-size: var(--ui-fs-md);
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+            }
+            .seg button:first-child {
+                border-inline-start: 0;
+            }
+            .seg button.on {
+                background: var(--ui-selection);
+                color: var(--ui-text);
+            }
+
+            /* list rows */
+            .list {
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+            }
+            .list-row {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                height: var(--ui-row);
+                padding: 0 10px;
+                border-radius: var(--ui-radius-xs);
+                color: var(--ui-muted);
+            }
+            .list-row:hover {
+                background: var(--ui-hover);
+            }
+            .list-row.active {
+                background: var(--ui-selection);
+                color: var(--ui-text);
+                font-weight: var(--ui-weight-strong);
+                box-shadow:
+                    inset 3px 0 0 var(--ui-accent),
+                    inset 0 0 0 1px var(--ui-selection-border);
+            }
+            .list-row time {
+                margin-inline-start: auto;
+                font-size: var(--ui-fs-sm);
+                opacity: 0.7;
+            }
+
+            /* badge + kbd */
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                height: 18px;
+                padding: 0 6px;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-xs);
+                background: var(--ui-hover);
+                color: var(--ui-muted);
+                font-size: var(--ui-fs-xs);
+                font-weight: var(--ui-weight-strong);
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+            }
+            .badge.live {
+                background: var(--ui-live-soft);
+                border-color: color-mix(in srgb, var(--ui-live) 32%, transparent);
+                color: var(--ui-live);
+            }
+            kbd {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 18px;
+                height: 17px;
+                padding: 0 4px;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-xs);
+                background: var(--ui-hover);
+                color: var(--ui-subtle);
+                font-family: inherit;
+                font-size: var(--ui-fs-xs);
+            }
+            .led {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--ui-standby);
+            }
+            .led.live {
+                background: var(--ui-live);
+                animation: pulse 1.8s ease-in-out infinite;
+            }
+            @keyframes pulse {
+                0%,
+                100% {
+                    opacity: 1;
+                }
+                50% {
+                    opacity: 0.35;
+                }
+            }
+
+            /* inspector */
+            .tool {
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-sm);
+                background: var(--ui-panel);
+                margin-bottom: var(--ui-pad-sm);
+                overflow: hidden;
+            }
+            .tool-head {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                height: var(--ui-control);
+                padding: 0 10px;
+                font-size: var(--ui-fs-md);
+                color: var(--ui-text);
+                border-bottom: 1px solid var(--ui-border);
+            }
+            .tool-head .chev {
+                margin-inline-start: auto;
+                color: var(--ui-subtle);
+            }
+            .tool-body {
+                padding: var(--ui-pad-sm);
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .preview {
+                height: 132px;
+                border-radius: var(--ui-radius-sm);
+                background: repeating-conic-gradient(var(--ui-panel-deep) 0% 25%, var(--ui-chrome) 0% 50%) 50% / 16px 16px;
+                border: 1px solid var(--ui-border);
+                display: grid;
+                place-items: center;
+                color: var(--ui-muted);
+                font-size: var(--ui-fs-sm);
+            }
+            .status {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 10px;
+                font-size: var(--ui-fs-xs);
+                font-weight: var(--ui-weight-strong);
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                color: var(--ui-muted);
+                border-bottom: 1px solid var(--ui-border);
+            }
+
+            /* theme bar */
+            .theme-bar {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 8px 12px;
+                background: var(--ui-chrome);
+                border-top: 1px solid var(--ui-border);
+                flex-wrap: wrap;
+            }
+            .theme-bar .group {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .theme-bar .label {
+                font-size: var(--ui-fs-xs);
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--ui-muted);
+            }
+            .swatch {
+                height: 24px;
+                padding: 0 10px;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-xs);
+                background: transparent;
+                color: var(--ui-muted);
+                font: inherit;
+                font-size: var(--ui-fs-sm);
+                cursor: pointer;
+            }
+            .swatch.on {
+                background: var(--ui-selection);
+                color: var(--ui-text);
+                border-color: var(--ui-selection-border);
+            }
+            .theme-bar input[type="range"] {
+                width: 90px;
+                accent-color: var(--ui-accent);
+            }
+            .theme-bar input[type="color"] {
+                width: 26px;
+                height: 24px;
+                padding: 0;
+                border: 1px solid var(--ui-border);
+                border-radius: var(--ui-radius-xs);
+                background: transparent;
+            }
+            .readout {
+                margin-inline-start: auto;
+                font-family: var(--font-mono, monospace);
+                font-size: var(--ui-fs-xs);
+                color: var(--ui-subtle);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 34ch;
+            }
+        </style>
+    </head>
+    <body>
+        <a class="skip" href="#gallery">Skip to content</a>
+        <div class="app">
+            <header class="topbar">
+                <div class="row" style="gap: 10px">
+                    <div class="brand"><img src="../../../public/icon.png" alt="" />FreeShow</div>
+                    <nav class="tabs" role="tablist" aria-label="Main navigation">
+                        <button class="tab active" role="tab" aria-selected="true" aria-current="page">Show</button>
+                        <button class="tab" role="tab" aria-selected="false" tabindex="-1">Edit</button>
+                        <button class="tab" role="tab" aria-selected="false" tabindex="-1">Stage</button>
+                        <button class="tab" role="tab" aria-selected="false" tabindex="-1">Settings</button>
+                    </nav>
+                    <span class="small muted" style="padding-inline-start: 10px; border-inline-start: 1px solid var(--ui-border)">Example › Welcome</span>
+                </div>
+                <div class="top-right">
+                    <div class="search">Search <kbd>Ctrl G</kbd></div>
+                    <span class="badge live"><span class="led live" aria-hidden="true"></span>ON AIR</span>
+                    <button class="btn primary">Present</button>
+                    <span class="badge">A</span>
+                </div>
+            </header>
+
+            <div class="body">
+                <aside class="left">
+                    <div class="section-label">Projects</div>
+                    <div class="nav-row"><span class="dot muted"></span>Meetings<span class="count">1</span></div>
+                    <div class="nav-row"><span class="dot muted"></span>Welcome<span class="count">2</span></div>
+                    <div class="section-label">Library</div>
+                    <div class="nav-row active"><span class="dot"></span>All<span class="count">12</span></div>
+                    <div class="nav-row"><span class="dot muted"></span>Presentations<span class="count">4</span></div>
+                    <div class="nav-row"><span class="dot muted"></span>Songs<span class="count">8</span></div>
+                    <div class="section-label">Categories</div>
+                    <div class="nav-row"><span class="dot muted"></span>Sunday<span class="count">6</span></div>
+                    <div class="nav-row"><span class="dot muted"></span>Youth<span class="count">3</span></div>
+                    <div style="padding: 8px"><button class="btn outline" style="width: 100%">+ New category</button></div>
+                </aside>
+
+                <main class="center" id="gallery" tabindex="-1">
+                    <div class="row" style="justify-content: space-between; margin-bottom: 14px">
+                        <div>
+                            <div style="font-size: var(--ui-fs-2xl); font-weight: var(--ui-weight-strong); letter-spacing: -0.015em">Theme lab</div>
+                            <div class="small muted">Prototype of the token layer and primitives. Switch themes and density at the bottom.</div>
+                        </div>
+                        <span class="badge live"><span class="led live"></span>LIVE</span>
+                    </div>
+
+                    <div class="gallery">
+                        <section class="card">
+                            <h3>Buttons</h3>
+                            <div class="row">
+                                <button class="btn primary">Present</button>
+                                <button class="btn secondary">Secondary</button>
+                                <button class="btn outline">Outline</button>
+                                <button class="btn">Ghost</button>
+                                <button class="btn danger">Stop</button>
+                                <button class="btn primary" disabled>Disabled</button>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <h3>Fields</h3>
+                            <div class="stack">
+                                <label class="field"><span>Show name</span><input class="input" value="Sunday service" /></label>
+                                <label class="field"
+                                    ><span>Category</span>
+                                    <div class="input select">Presentations <span class="muted">⌄</span></div>
+                                </label>
+                                <label class="field"><span>Slide count</span><input class="input" value="12" /></label>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <h3>Toggles</h3>
+                            <div class="stack">
+                                <label class="switch on"
+                                    ><span class="track"><span class="thumb"></span></span>Follow the show</label
+                                >
+                                <label class="switch"
+                                    ><span class="track"><span class="thumb"></span></span>Loop slides</label
+                                >
+                                <label class="check on"><span class="box">✓</span>Show notes</label>
+                                <label class="check"><span class="box">✓</span>Show timers</label>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <h3>Segmented control</h3>
+                            <div class="seg" role="tablist" aria-label="Show tools">
+                                <button class="on" role="tab" aria-selected="true">Groups</button>
+                                <button role="tab" aria-selected="false" tabindex="-1">Metadata</button>
+                                <button role="tab" aria-selected="false" tabindex="-1">Media</button>
+                            </div>
+                            <div class="small muted" style="margin-top: 10px">One group shape, square inner corners, the selected half filled.</div>
+                        </section>
+
+                        <section class="card">
+                            <h3>Show list</h3>
+                            <div class="list">
+                                <div class="list-row active"><span class="dot"></span>Welcome<time>Today</time></div>
+                                <div class="list-row"><span class="dot muted"></span>Just my type<time>1 day ago</time></div>
+                                <div class="list-row"><span class="dot muted"></span>Sunday opener<time>2 days ago</time></div>
+                                <div class="list-row"><span class="dot muted"></span>Closing<time>Last week</time></div>
+                            </div>
+                        </section>
+
+                        <section class="card">
+                            <h3>Badges and keys</h3>
+                            <div class="row">
+                                <span class="badge">Draft</span>
+                                <span class="badge live"><span class="led live"></span>Live</span>
+                                <span class="badge">Synced</span>
+                                <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd>
+                            </div>
+                            <div class="row" style="margin-top: 12px"><span class="dot"></span><span class="small muted">accent</span> <span class="dot live"></span><span class="small muted">live</span> <span class="dot muted"></span><span class="small muted">muted</span></div>
+                        </section>
+                    </div>
+
+                    <section class="card" style="margin-top: 12px">
+                        <h3>Dialog</h3>
+                        <div style="max-width: 420px; border: 1px solid var(--ui-border-strong); border-radius: var(--ui-radius-lg); background: var(--ui-panel); box-shadow: var(--ui-shadow)">
+                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--ui-border)">
+                                <strong style="font-size: var(--ui-fs-xl)">Choose screen</strong>
+                                <button class="btn icon" aria-label="Close">✕</button>
+                            </div>
+                            <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+                                <div class="small muted">Pick the display for this output. The preview mirrors the live feed.</div>
+                                <div class="row" style="justify-content: flex-end">
+                                    <button class="btn">Cancel</button>
+                                    <button class="btn primary">Use screen</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </main>
+
+                <aside class="right">
+                    <div class="status"><span class="led live" aria-hidden="true"></span>Live</div>
+                    <div style="padding: 8px 0"><div class="preview" role="img" aria-label="Program preview">preview</div></div>
+
+                    <div class="seg" style="margin-bottom: 8px" role="tablist" aria-label="Inspector section">
+                        <button class="on" role="tab" aria-selected="true">Groups</button>
+                        <button role="tab" aria-selected="false" tabindex="-1">Metadata</button>
+                    </div>
+
+                    <div class="tool">
+                        <div class="tool-head">Text <span class="chev">›</span></div>
+                        <div class="tool-body">
+                            <label class="field"
+                                ><span>Font family</span>
+                                <div class="input select">CMGSans <span class="muted">⌄</span></div></label
+                            >
+                            <label class="field"><span>Font size</span><input class="input" value="180" /></label>
+                        </div>
+                    </div>
+
+                    <div class="tool">
+                        <div class="tool-head">Align <span class="chev">›</span></div>
+                        <div class="tool-head">Outline <span class="chev">›</span></div>
+                        <div class="tool-head">Shadow <span class="chev">›</span></div>
+                    </div>
+
+                    <div class="row" style="justify-content: space-between">
+                        <button class="btn">Copy</button>
+                        <button class="btn icon" aria-label="Reset text style">↻</button>
+                    </div>
+                </aside>
+            </div>
+
+            <footer class="theme-bar">
+                <div class="group">
+                    <span class="label">Theme</span>
+                    <button class="swatch on" data-theme="default" aria-pressed="true">Default</button>
+                    <button class="swatch" data-theme="light" aria-pressed="false">Light</button>
+                    <button class="swatch" data-theme="blue" aria-pressed="false">Blue</button>
+                    <button class="swatch" data-theme="midnight" aria-pressed="false">Midnight</button>
+                </div>
+                <div class="group">
+                    <span class="label">Density</span>
+                    <button class="swatch on" data-density="comfortable" aria-pressed="true">Comfortable</button>
+                    <button class="swatch" data-density="compact" aria-pressed="false">Compact</button>
+                </div>
+                <div class="group">
+                    <span class="label">Radius</span>
+                    <input id="radius" type="range" min="0" max="14" value="7" />
+                    <span class="small muted" id="radiusValue">7</span>
+                </div>
+                <div class="group">
+                    <span class="label">Live</span>
+                    <input id="live" type="color" value="#e5484d" />
+                </div>
+                <div class="readout" id="readout" role="status" aria-live="polite"></div>
+            </footer>
+        </div>
+
+        <script>
+            const THEMES = {
+                default: {
+                    scheme: "dark",
+                    colors: {
+                        primary: "#242832",
+                        "primary-lighter": "#2f3542",
+                        "primary-darker": "#191923",
+                        "primary-darkest": "#12121c",
+                        text: "#f0f0ff",
+                        textInvert: "#131313",
+                        secondary: "#F0008C",
+                        "secondary-text": "#f0f0ff"
+                    }
+                },
+                light: {
+                    scheme: "light",
+                    colors: {
+                        primary: "#DADDE2",
+                        "primary-lighter": "#B0B5C0",
+                        "primary-darker": "#E8EAED",
+                        "primary-darkest": "#EFF2F6",
+                        text: "#333748",
+                        textInvert: "#f0f0ff",
+                        secondary: "#F0008C",
+                        "secondary-text": "#131313"
+                    }
+                },
+                blue: {
+                    scheme: "dark",
+                    colors: {
+                        primary: "#323743",
+                        "primary-lighter": "#454C5E",
+                        "primary-darker": "#23242F",
+                        "primary-darkest": "#191929",
+                        text: "#F0F6FF",
+                        textInvert: "#404154",
+                        secondary: "#338BFF",
+                        "secondary-text": "#F0F6FF"
+                    }
+                },
+                midnight: {
+                    scheme: "dark",
+                    radius: 9,
+                    colors: {
+                        primary: "#171b24",
+                        "primary-lighter": "#232938",
+                        "primary-darker": "#10131a",
+                        "primary-darkest": "#0a0c11",
+                        text: "#e9edf6",
+                        textInvert: "#0b0d12",
+                        secondary: "#5b8cff",
+                        "secondary-text": "#ffffff"
+                    }
+                }
+            }
+
+            const state = { theme: "default", density: "comfortable", radius: null, live: null }
+
+            function parseColor(value) {
+                const hex = value.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+                if (!hex) return null
+                const d = hex[1]
+                if (d.length === 3) return [parseInt(d[0] + d[0], 16), parseInt(d[1] + d[1], 16), parseInt(d[2] + d[2], 16)]
+                return [parseInt(d.slice(0, 2), 16), parseInt(d.slice(2, 4), 16), parseInt(d.slice(4, 6), 16)]
+            }
+            function luminance([r, g, b]) {
+                const c = (v) => {
+                    const x = v / 255
+                    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)
+                }
+                return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b)
+            }
+            function contrast(a, b) {
+                const l1 = Math.max(luminance(a), luminance(b))
+                const l2 = Math.min(luminance(a), luminance(b))
+                return (l1 + 0.05) / (l2 + 0.05)
+            }
+            function blend(fg, bg, alpha) {
+                return [Math.round(fg[0] * alpha + bg[0] * (1 - alpha)), Math.round(fg[1] * alpha + bg[1] * (1 - alpha)), Math.round(fg[2] * alpha + bg[2] * (1 - alpha))]
+            }
+            function pickAlpha(fg, bg, min, steps) {
+                for (const a of steps) if (contrast(blend(fg, bg, a), bg) >= min) return a
+                return 1
+            }
+            function rgbToHsl([r, g, b]) {
+                const red = r / 255,
+                    green = g / 255,
+                    blue = b / 255
+                const max = Math.max(red, green, blue),
+                    min = Math.min(red, green, blue),
+                    d = max - min
+                const l = (max + min) / 2
+                if (!d) return [0, 0, l]
+                const sat = d / (1 - Math.abs(2 * l - 1))
+                let h = max === red ? ((green - blue) / d) % 6 : max === green ? (blue - red) / d + 2 : (red - green) / d + 4
+                h *= 60
+                if (h < 0) h += 360
+                return [h, sat, l]
+            }
+            function hslToRgb([h, s, l]) {
+                const c = (1 - Math.abs(2 * l - 1)) * s
+                const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+                const m = l - c / 2
+                const t = [
+                    [c, x, 0],
+                    [x, c, 0],
+                    [0, c, x],
+                    [0, x, c],
+                    [x, 0, c],
+                    [c, 0, x]
+                ][Math.floor(h / 60) % 6]
+                return [Math.round((t[0] + m) * 255), Math.round((t[1] + m) * 255), Math.round((t[2] + m) * 255)]
+            }
+            function hex([r, g, b]) {
+                return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("")
+            }
+            function adjust(value, bg, minimum) {
+                const rgb = parseColor(value)
+                if (!rgb) return value
+                if (contrast(rgb, bg) >= minimum) return value
+                const [h, s, l] = rgbToHsl(rgb)
+                const light = luminance(bg) > 0.5
+                for (let step = 1; step <= 30; step++) {
+                    const next = light ? l - step * 0.03 : l + step * 0.03
+                    if (next < 0 || next > 1) break
+                    const candidate = hslToRgb([h, s, next])
+                    if (contrast(candidate, bg) >= minimum) return hex(candidate)
+                }
+                return light ? "#000000" : "#ffffff"
+            }
+            const STATUS = { live: "#e5484d", standby: "#e5a13a", ok: "#3db47a", danger: "#d92d4b" }
+            function soft(value, bg) {
+                const rgb = parseColor(value)
+                if (!rgb) return ""
+                for (const alpha of [0.18, 0.14, 0.1, 0.07, 0.05]) {
+                    const blended = blend(rgb, bg, alpha)
+                    if (contrast(rgb, blended) >= 4.5) return `rgb(${blended.join(", ")})`
+                }
+                return `rgb(${bg.join(", ")})`
+            }
+            function readable(textHex, canvasHex) {
+                const text = parseColor(textHex)
+                const canvas = parseColor(canvasHex)
+                if (!text || !canvas) return {}
+                const fmt = (a) => (a >= 1 ? `rgb(${text.join(", ")})` : `rgba(${text.join(", ")}, ${a})`)
+                return {
+                    "--ui-muted": fmt(pickAlpha(text, canvas, 4.5, [0.68, 0.78, 0.88, 1])),
+                    "--ui-subtle": fmt(pickAlpha(text, canvas, 3, [0.45, 0.55, 0.68, 0.8]))
+                }
+            }
+
+            function apply() {
+                const theme = THEMES[state.theme]
+                const root = document.documentElement
+                const colors = theme.colors
+                Object.entries(colors).forEach(([k, v]) => root.style.setProperty("--" + k, v))
+
+                const scheme = theme.scheme
+                root.setAttribute("data-scheme", scheme)
+                root.setAttribute("data-density", state.density)
+
+                const canvas = scheme === "dark" ? colors["primary-darker"] : colors["primary-darkest"]
+                Object.entries(readable(colors.text, canvas)).forEach(([k, v]) => root.style.setProperty(k, v))
+
+                const radius = state.radius ?? theme.radius ?? 7
+                root.style.setProperty("--ui-radius", radius + "px")
+                root.style.setProperty("--ui-radius-xs", Math.round(radius * 0.45) + "px")
+                root.style.setProperty("--ui-radius-sm", Math.round(radius * 0.7) + "px")
+                root.style.setProperty("--ui-radius-lg", Math.round(radius * 1.4) + "px")
+
+                const live = state.live || (theme.live ?? STATUS.live)
+                const canvasRgb = parseColor(canvas)
+                const status = { live, standby: STATUS.standby, ok: STATUS.ok, danger: STATUS.danger }
+                Object.entries(status).forEach(([key, value]) => {
+                    const adjusted = canvasRgb ? adjust(value, canvasRgb, 4.5) : value
+                    root.style.setProperty(`--ui-${key}`, adjusted)
+                    root.style.setProperty(`--ui-${key}-soft`, canvasRgb ? soft(adjusted, canvasRgb) : "")
+                })
+
+                document.getElementById("radius").value = radius
+                document.getElementById("radiusValue").textContent = radius
+                document.getElementById("live").value = live
+                document.getElementById("readout").textContent = JSON.stringify({
+                    theme: state.theme,
+                    scheme,
+                    density: state.density,
+                    radius,
+                    live
+                })
+
+                document.querySelectorAll("[data-theme]").forEach((b) => {
+                    const on = b.dataset.theme === state.theme
+                    b.classList.toggle("on", on)
+                    b.setAttribute("aria-pressed", String(on))
+                })
+                document.querySelectorAll("[data-density]").forEach((b) => {
+                    const on = b.dataset.density === state.density
+                    b.classList.toggle("on", on)
+                    b.setAttribute("aria-pressed", String(on))
+                })
+            }
+
+            document.querySelectorAll("[data-theme]").forEach((b) =>
+                b.addEventListener("click", () => {
+                    state.theme = b.dataset.theme
+                    state.radius = THEMES[state.theme].radius ?? null
+                    state.live = null
+                    apply()
+                })
+            )
+            document.querySelectorAll("[data-density]").forEach((b) =>
+                b.addEventListener("click", () => {
+                    state.density = b.dataset.density
+                    apply()
+                })
+            )
+            document.getElementById("radius").addEventListener("input", (e) => {
+                state.radius = Number(e.target.value)
+                apply()
+            })
+            document.getElementById("live").addEventListener("input", (e) => {
+                state.live = e.target.value
+                apply()
+            })
+
+            function setupTablist(list) {
+                const tabs = [...list.querySelectorAll('[role="tab"]')]
+                const activeClass = list.classList.contains("seg") ? "on" : "active"
+                function select(tab, focus) {
+                    tabs.forEach((item) => {
+                        const active = item === tab
+                        item.classList.toggle(activeClass, active)
+                        item.setAttribute("aria-selected", String(active))
+                        if (activeClass === "active") item.setAttribute("aria-current", active ? "page" : "false")
+                        item.tabIndex = active ? 0 : -1
+                    })
+                    if (focus) tab.focus()
+                }
+                tabs.forEach((tab, index) => {
+                    tab.addEventListener("click", () => select(tab, false))
+                    tab.addEventListener("keydown", (event) => {
+                        const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0
+                        if (!step) return
+                        event.preventDefault()
+                        select(tabs[(index + step + tabs.length) % tabs.length], true)
+                    })
+                })
+                select(tabs.find((tab) => tab.getAttribute("aria-selected") === "true") || tabs[0], false)
+            }
+            document.querySelectorAll('[role="tablist"]').forEach(setupTablist)
+
+            apply()
+        </script>
+    </body>
+</html>

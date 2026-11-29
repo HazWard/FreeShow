@@ -70,9 +70,15 @@ do not follow the theme.
 - shape: `--ui-shadow`, `--ui-shadow-sm`
 
 A theme can override these without touching CSS. `Themes.ui` accepts `scheme`,
-`density`, `radius`, `selection`, `live`, `standby` and `danger`. Density and
-radius set `data-density` and the radius properties; the status colors set the
-semantic properties. `Themes.ui.scheme` overrides luminance detection.
+`density`, `radius`, `selection`, `live`, `standby`, `danger` and `tokens`.
+Density and radius set `data-density` and the radius properties; the status
+colors set the semantic properties; `tokens` writes any `--ui-*` or `--sh-*`
+property after the derived values. `Themes.ui.scheme` overrides luminance
+detection.
+
+The full contract, the token catalog and the extension rules are in
+`docs/modern-ui/theming-engine.md`. `utils/theme.ts` exposes `resolveThemeUI` as
+a pure function for tests and previews, and `applyThemeUI` for the app.
 
 The accent is the theme's `--secondary`, used for primary actions and the active
 indicator. Selection uses `--ui-selection`, a muted mix of the accent and the
@@ -80,6 +86,20 @@ canvas, so a page is not covered in brand color.
 
 Review shots live in `docs/modern-ui/review`. `scripts/modern-screenshots.mjs`
 rebuilds them from the built app.
+
+## Primitive layer flag
+
+Settings > General > Experimental primitives switches the modern toolbar and
+inspector to the primitive set. It only applies with the modern interface and is
+off by default.
+
+- Top bar: `role="tablist"`, roving `tabindex` and arrow-key navigation.
+- Show tools: `Segmented` replaces the legacy tab strip.
+- Settings inspector: `Card` and `Button` replace the outlined legacy list.
+
+The Svelte components are in `modern/components/ui` (`Button`, `Card`,
+`Segmented`, `Switch`, `Badge`, `Kbd`). They read only `--ui-*` tokens, so they
+work with every theme and both densities.
 
 ## Adding a component
 

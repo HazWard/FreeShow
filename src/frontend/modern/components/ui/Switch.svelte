@@ -46,8 +46,8 @@
     .track {
         position: relative;
         display: block;
-        width: 32px;
-        height: 18px;
+        width: var(--ui-switch-w, 32px);
+        height: var(--ui-switch-h, 18px);
         background: var(--ui-switch-track);
         border-radius: 999px;
         transition: background-color 160ms ease;
@@ -57,8 +57,8 @@
         position: absolute;
         top: 2px;
         left: 2px;
-        width: 14px;
-        height: 14px;
+        width: var(--ui-switch-thumb-size, 14px);
+        height: var(--ui-switch-thumb-size, 14px);
         background: var(--ui-switch-thumb);
         border-radius: 50%;
         transition: transform 160ms ease;
@@ -68,7 +68,7 @@
         background: var(--ui-accent);
     }
     .checked .thumb {
-        transform: translateX(14px);
+        transform: translateX(calc(var(--ui-switch-w, 32px) - var(--ui-switch-thumb-size, 14px) - 4px));
         background: var(--ui-accent-text);
     }
 

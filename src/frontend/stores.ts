@@ -46,6 +46,7 @@ export const windowState: Writable<any> = writable({})
 export const dataPath: Writable<string> = writable("")
 export const isOptimizedMode: Writable<boolean> = writable(false)
 export const uiStyle: Writable<UIStyle> = writable("classic")
+export const uiPrimitives: Writable<boolean> = writable(false)
 
 // ACTIVE
 export const selected: Writable<Selected> = writable({ id: null, data: [] })

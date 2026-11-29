@@ -1,8 +1,10 @@
 <script lang="ts">
     import type { TabsObj } from "../../../types/Tabs"
-    import { activeShow, labelsDisabled, showsCache } from "../../stores"
+    import { activeShow, dictionary, labelsDisabled, showsCache, uiPrimitives, uiStyle } from "../../stores"
+    import { translateText } from "../../utils/language"
     import { _show } from "../helpers/shows"
     import Tabs from "../main/Tabs.svelte"
+    import Segmented from "../../modern/components/ui/Segmented.svelte"
     import Media from "./tools/Media.svelte"
     import Metadata from "./tools/Metadata.svelte"
     import SlideGroups from "./tools/SlideGroups.svelte"
@@ -13,6 +15,10 @@
         media: { name: "tools.media", icon: "media", remove: true }
     }
     let active: string = Object.keys(tabs)[0]
+
+    $: tabOptions = Object.entries(tabs)
+        .filter(([, tab]) => tab.remove !== true)
+        .map(([id, tab]) => ({ id, label: translateText(tab.name, $dictionary), icon: tab.icon }))
 
     $: showId = $activeShow?.id
     $: currentShow = $showsCache[showId || ""]
@@ -45,7 +51,11 @@
     {#if reference === "lessons"}
         <!-- nothing needed -->
     {:else}
-        <Tabs {tabs} bind:active />
+        {#if $uiPrimitives && $uiStyle === "modern"}
+            <Segmented options={tabOptions} value={active} on:change={(event) => (active = event.detail)} />
+        {:else}
+            <Tabs {tabs} bind:active />
+        {/if}
 
         {#if currentShow}
             {#if active === "groups"}

@@ -19,6 +19,7 @@ const width = Number(args.find((a) => a.startsWith("--width="))?.split("=")[1] |
 const height = Number(args.find((a) => a.startsWith("--height="))?.split("=")[1] || 900)
 
 const light = args.includes("--light")
+const primitives = args.includes("--primitives")
 
 const root = process.cwd()
 
@@ -48,6 +49,7 @@ mkdirSync(outDir, { recursive: true })
         const settings = JSON.parse(readFileSync(settingsFile, "utf8"))
         settings.theme = light ? "light" : "default"
         settings.uiStyle = "modern"
+        settings.uiPrimitives = primitives
         writeFileSync(settingsFile, JSON.stringify(settings, null, "\t"))
     }
 }

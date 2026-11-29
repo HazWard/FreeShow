@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, dictionary, os, outputDisplay, outputs, profiles, projects, quickSearchActive, saved, settingsTab, shows, showsCache, special, stageShows } from "../../stores"
+    import { tick } from "svelte"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, dictionary, os, outputDisplay, outputs, profiles, projects, quickSearchActive, saved, settingsTab, shows, showsCache, special, stageShows, uiPrimitives } from "../../stores"
     import { translateText } from "../../utils/language"
     import { toggleOutputs } from "../../components/helpers/output"
     import { getEditDisabled, openPage } from "../../components/main/navigation"
@@ -73,6 +74,27 @@
         }, 1800)
     }
 
+    function navKeydown(event: KeyboardEvent) {
+        if (!$uiPrimitives) return
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
+
+        event.preventDefault()
+        const nav = event.currentTarget as HTMLElement
+        const index = pages.findIndex((page) => page.id === $activePage)
+        let next = index
+
+        if (event.key === "ArrowLeft") next = (index - 1 + pages.length) % pages.length
+        if (event.key === "ArrowRight") next = (index + 1) % pages.length
+        if (event.key === "Home") next = 0
+        if (event.key === "End") next = pages.length - 1
+
+        const page = pages[next]
+        if (page.id === "edit" && editDisabled) return
+
+        openPage(page.id)
+        tick().then(() => nav.querySelectorAll<HTMLButtonElement>(".tab")[next]?.focus())
+    }
+
     function openProfileSettings() {
         settingsTab.set("profiles")
         activePage.set("settings")
@@ -90,9 +112,9 @@
             <span class="unsaved" data-title={translateText("main.unsaved", $dictionary)} />
         {/if}
 
-        <nav class="tabs" aria-label="Main navigation">
+        <nav class="tabs" aria-label="Main navigation" role={$uiPrimitives ? "tablist" : undefined} on:keydown={navKeydown}>
             {#each pages as page}
-                <Button class="tab" variant="ghost" size="sm" active={$activePage === page.id} disabled={page.id === "edit" && editDisabled} title={pageTitle(page.id)} on:click={() => openPage(page.id)}>
+                <Button class="tab" variant="ghost" size="sm" active={$activePage === page.id} disabled={page.id === "edit" && editDisabled} title={pageTitle(page.id)} role={$uiPrimitives ? "tab" : undefined} ariaSelected={$uiPrimitives ? $activePage === page.id : undefined} tabindex={$uiPrimitives ? ($activePage === page.id ? 0 : -1) : 0} on:click={() => openPage(page.id)}>
                     <Icon id={page.icon} size={1.05} white />
                     <span class="tabLabel">{translateText(`menu.${page.id}`, $dictionary)}</span>
                 </Button>
