@@ -1,8 +1,35 @@
 # FreeShow Extensions
 
-A FreeShow extension is a `.fsextension` file — a ZIP archive. Install it from
-**Settings → Extensions → Install extension** (or **Import → Extension**). Extensions are
-extracted to `Documents/FreeShow/Extensions/<id>/`.
+FreeShow extensions let you add functionality or replace the interface without modifying
+FreeShow's core. A completed extension is a `.fsextension` file (a ZIP archive).
+
+> **Trust:** feature extensions execute trusted JavaScript inside FreeShow. Only install
+> extensions you trust. Interface extensions are declarative and run no code.
+
+## Contents
+
+- [Installing and managing](#installing-and-managing)
+- [Package layout](#package-layout)
+- [Manifest reference](#manifest-reference)
+- [Interface extensions](#interface-extensions)
+- [Feature extensions](#feature-extensions)
+- [Settings schema](#settings-schema)
+- [Permissions and trust](#permissions-and-trust)
+- [Feature script API](#feature-script-api)
+- [Package lifecycle](#package-lifecycle)
+- [Examples](#examples)
+
+## Installing and managing
+
+1. Open **Settings → Extensions**.
+2. Click **Install extension** (or use **Import → Extension**).
+3. Interface extensions appear under the **Interface layout** selector. Feature
+   extensions are installed disabled for safety; enable one with its toggle.
+
+Selecting an interface extension applies its layout, theme, and CSS. Switching back to
+**Classic** removes its styles and restores the previous theme. Feature extensions run
+only while enabled. Each extension's configuration fields and errors appear on the same
+page.
 
 ## Package layout
 
@@ -14,12 +41,14 @@ my-extension.fsextension  (zip)
 ├── styles/                CSS
 │   └── main.css
 ├── assets/                optional icons/images
-└── theme.json             optional interface theme
+├── theme-light.json       interface theme
+└── theme-dark.json        interface theme
 ```
 
-## Manifest
+All paths in the manifest are relative to the extension folder. Absolute paths and `..`
+traversal are rejected during install and read.
 
-Two extension groups are supported: `interface` and `feature`.
+## Manifest reference
 
 ```json
 {
@@ -47,50 +76,79 @@ Two extension groups are supported: `interface` and `feature`.
 }
 ```
 
+| Field | Required | Description |
+| --- | --- | --- |
+| `id` | recommended | Stable identifier used for the install folder and in-place upgrades |
+| `name` | yes | Display name |
+| `version` | no | Informational version string |
+| `author` | no | Author or organization |
+| `description` | no | Shown in the Extensions settings page |
+| `apiVersion` | no | API version; currently `1` |
+| `group` | yes | `"interface"` or `"feature"` |
+| `interface` | interface group | Layout, theme, styles, and modes |
+| `feature` | feature group | Script entry and styles |
+| `permissions` | no | Capabilities requested by a feature script |
+| `settings` | no | Schema for the extension's settings form |
+
+## Interface extensions
+
+Interface extensions are declarative. They describe the shell layout and optional visual
+theme, so they do not need script permissions.
+
 ```json
 {
-    "id": "com.example.modern-interface",
-    "name": "Modern Interface",
+    "id": "com.example.studio",
+    "name": "Studio Interface",
     "version": "1.0.0",
     "apiVersion": 1,
     "group": "interface",
     "interface": {
+        "defaultMode": "light",
         "layout": {
-            "navigation": "left",
+            "navigation": "top",
             "header": true,
             "library": true,
             "inspector": true,
             "drawer": true,
-            "libraryWidth": 280,
-            "inspectorWidth": 320,
+            "libraryWidth": 300,
+            "inspectorWidth": 330,
             "railWidth": 74,
-            "headerHeight": 64,
-            "panelRadius": 14,
-            "gap": 12,
-            "padding": 12,
+            "headerHeight": 56,
+            "panelRadius": 6,
+            "gap": 14,
+            "padding": 14,
             "cardStyle": true
         },
-        "theme": "theme.json",
+        "modes": {
+            "light": { "name": "Light", "theme": "theme-light.json" },
+            "dark": { "name": "Dark", "theme": "theme-dark.json" }
+        },
         "styles": ["styles/main.css"]
     }
 }
 ```
 
-### Interface layout keys
+### Layout keys
 
-`navigation`: `"left"` / `"top"` / `"none"`. Booleans: `header`, `library`, `inspector`,
-`drawer`. Numbers (px): `libraryWidth`, `inspectorWidth`, `railWidth`, `headerHeight`,
-`panelRadius`, `gap`, `padding`. `cardStyle: false` removes rounded panels.
+| Key | Values / default | Effect |
+| --- | --- | --- |
+| `navigation` | `"left"` (default), `"top"`, `"none"` | Left icon rail, centered top navigation, or no navigation chrome |
+| `header` | `true` | Show the page header |
+| `library` | `true` | Show the left library column |
+| `inspector` | `true` | Show the preview and tools column |
+| `drawer` | `true` | Show the bottom drawer on Show and Edit |
+| `libraryWidth`, `inspectorWidth`, `railWidth`, `headerHeight` | px | Panel dimensions |
+| `panelRadius`, `gap`, `padding` | px | Panel corners and spacing |
+| `cardStyle` | `true` | Set `false` for an edge-to-edge shell without rounded panels |
 
-`interface.theme` can be a path to a theme JSON file (same shape as `.fstheme`) or an
-inline theme object. `interface.styles` are CSS files injected while the interface
-extension is active. Scope custom CSS under `.ui-extension-root` or
-`[data-extension="<id>"]`.
+### Themes, modes, and CSS
 
-### Interface modes
+`interface.theme` is a path to a theme JSON file (same shape as a `.fstheme`) or an inline
+theme object. `interface.styles` are CSS files injected while the extension is selected.
 
-Interface extensions can declare multiple modes (for example light and dark) with their
-own theme and optional styles:
+For light/dark support, define `interface.modes`. A mode can supply its own `theme` and
+`styles`; common `interface.styles` apply to every mode. The active mode is selected in
+**Settings → Extensions** and persisted as `extensionSettings[extId].mode`.
 
 ```json
 "interface": {
@@ -103,70 +161,61 @@ own theme and optional styles:
 }
 ```
 
-When multiple modes are present, FreeShow shows a **Mode** selector for the extension in
-**Settings → Extensions**. The active mode is stored in `extensionSettings[extId].mode`.
-Common `interface.styles` are used for all modes; a mode may override them with its own
-`styles` array.
+Scope custom CSS under `.ui-extension-root` or `[data-extension="<id>"]`. The selected
+mode is also available as `[data-mode="light"]` / `[data-mode="dark"]` on the root.
+The shell exposes these stable classes: `.ui-extension-root`, `.rail`, `.topbar`, `.top-nav`,
+`.top-actions`, `.workspace`, `.library-panel`, `.stage-panel`, `.inspector-panel`,
+`.drawer-dock`, `.nav-button`, `.icon-button`, and `.output-button`.
 
-### Settings schema
+### Theme file shape
 
-Extensions can declare a configuration form rendered in **Settings → Extensions**.
-Supported field types: `text`, `textarea`, `number`, `toggle`, `dropdown`, `color`.
-Each field has `key`, `label`, `type`, optional `default`, `placeholder`, `description`,
-`min`, `max`, `step`, and `options` for dropdowns.
+A theme file is the same shape used by `.fstheme` files:
 
-Values are stored per extension and available through `api.settings`.
+```json
+{
+    "name": "Studio Light",
+    "font": { "family": "CMGSans", "size": "1em" },
+    "colors": {
+        "primary": "#e9ebee",
+        "primary-lighter": "#cfd3d8",
+        "primary-darker": "#f5f6f8",
+        "primary-darkest": "#ffffff",
+        "text": "#25282c",
+        "textInvert": "#ffffff",
+        "secondary-text": "#ffffff",
+        "secondary": "#4a92b8",
+        "secondary-opacity": "rgba(74, 146, 184, 0.24)",
+        "hover": "rgb(37 40 44 / 0.05)",
+        "focus": "rgb(37 40 44 / 0.09)"
+    }
+}
+```
 
-## Permissions and trust
+The active extension theme also drives JavaScript-derived colors such as icon gradients.
 
-Feature scripts run trusted JS in the renderer, but only receive the API areas they
-declare in `permissions`:
+## Feature extensions
 
-- `state:read` — `api.get` / `api.watch`
-- `app:control` — `api.app` controls
-- `actions:run` — `api.actions`
-- `commands` — `api.commands`
-- `settings` — `api.settings`
-- `ui:style` — `api.ui.addStyle`
+A feature script runs inside an async function and receives the `api` object:
 
-Unknown permissions are rejected during install. New feature extensions are installed
-disabled; enable one explicitly in **Settings → Extensions** to run its script. Interface
-extensions are declarative and need no script permissions.
-
-## Package lifecycle
-
-Re-importing an extension with the same manifest `id` upgrades it in place while preserving
-its enabled state. Uninstall from **Settings → Extensions**; the extension folder is
-removed and its metadata/settings are cleared.
-
-## Feature script API
-
-`feature.main` is the body of an async function receiving `api`. It may return a cleanup
-function (or Promise resolving to one).
-
-- `api.extension` — `{ id, name, version, author }`
-- `api.apiVersion`
-- `api.on(event, handler)` / `api.emit(event, data)` — events:
-  `page:changed`, `show:changed`, `project:changed`, `edit:changed`,
-  `output:toggled`, `theme:changed`, `timers:changed`
-- `api.get(storeName)` / `api.watch(storeName, handler, immediate?)` — allowlisted
-  public stores (`activePage`, `activeShow`, `activeProject`, `activeEdit`,
-  `activeStage`, `activeTimers`, `outputDisplay`, `outputs`, `loaded`, `theme`,
-  `themes`, `activeProfile`, `profiles`, `shows`, `showsCache`, `projects`, `special`,
-  `actions`, `groups`, `categories`, `settingsTab`, `timers`, `quickSearchActive`)
-- `api.app`: `setPage`, `openShow`, `openProject`, `openSettings`, `quickSearch`,
-  `setTheme`, `toggleOutput`
-- `api.actions`: `run(actionId)`, `runByName(name)`
-- `api.commands`: `register(id, { title, run })`, `unregister(id)`,
-  `run(id, ...args)`, `list()`
-- `api.settings`: `get(key, fallback)`, `set(key, value)`,
-  `onChange(key, handler)`
-- `api.toast(message)`, `api.log(...args)`
-- `api.ui.addStyle(css)` — injects CSS and returns a remover
-
-Example `scripts/main.js`:
+```json
+{
+    "name": "Hello Feature",
+    "version": "1.0.0",
+    "apiVersion": 1,
+    "group": "feature",
+    "feature": {
+        "main": "scripts/main.js",
+        "styles": ["styles/main.css"]
+    },
+    "permissions": ["settings", "commands"],
+    "settings": [
+        { "key": "greeting", "label": "Greeting", "type": "text", "default": "Hello" }
+    ]
+}
+```
 
 ```js
+// scripts/main.js
 const greeting = () => api.settings.get("greeting", "Hello")
 
 api.settings.onChange("greeting", (value) => api.log("greeting changed:", value))
@@ -180,11 +229,160 @@ api.commands.register("hello.greet", {
 return () => api.log("disabled")
 ```
 
-Only install extensions you trust: feature scripts run trusted local code in the
-FreeShow renderer against the API above.
+Feature scripts can return a cleanup function, or a Promise resolving to one; it runs when
+the extension is disabled, removed, or replaced. Script errors and load errors are shown
+on the extension card in **Settings → Extensions**. `feature.styles` are injected while the
+feature is enabled and removed when it is disabled.
+
+## Settings schema
+
+Extensions can declare a configuration form rendered in **Settings → Extensions**:
+
+```json
+"settings": [
+    {
+        "key": "greeting",
+        "label": "Greeting",
+        "type": "text",
+        "default": "Hello",
+        "placeholder": "Greeting"
+    },
+    {
+        "key": "showToast",
+        "label": "Show toast on start",
+        "type": "toggle",
+        "default": true
+    },
+    {
+        "key": "repeat",
+        "label": "Repeat count",
+        "type": "number",
+        "default": 1,
+        "min": 1,
+        "max": 5
+    },
+    {
+        "key": "tone",
+        "label": "Tone",
+        "type": "dropdown",
+        "default": "info",
+        "options": [
+            { "value": "info", "label": "Info" },
+            { "value": "happy", "label": "Happy" }
+        ]
+    }
+]
+```
+
+Supported types: `text`, `textarea`, `number`, `toggle`, `dropdown` (requires `options`),
+and `color`. Optional fields: `default`, `placeholder`, `description`, `min`, `max`,
+`step`. Values are stored as `extensionSettings[extId][key]`; extensions can read defaults
+through `api.settings.get` and react to changes with `api.settings.onChange`.
+Each extension with settings has a **Reset** button in the manager.
+
+## Permissions and trust
+
+Feature scripts only receive API areas they declare in `permissions`:
+
+| Permission | Enables |
+| --- | --- |
+| `state:read` | `api.get`, `api.watch`, and `api.app.refresh` |
+| `app:control` | Page, show, project, settings, quick-search, theme, and output controls |
+| `actions:run` | `api.actions.run`, `api.actions.runByName` |
+| `commands` | `api.commands` |
+| `settings` | `api.settings` |
+| `ui:style` | `api.ui.addStyle` |
+
+Unknown permissions are rejected during install. Base methods (`api.extension`,
+`api.apiVersion`, `api.log`, `api.toast`, `api.on`, `api.emit`) are always available.
+Calling a gated method without the permission throws an error, which is reported on the
+extension card. New feature extensions are installed disabled; explicitly enable one in
+**Settings → Extensions** to run it.
+
+## Feature script API
+
+### Identity and feedback
+
+- `api.extension` — `{ id, name, version, author }`
+- `api.apiVersion` — `1`
+- `api.log(...args)`
+- `api.toast(message)`
+
+### Events
+
+`api.on(event, handler)` returns an unsubscribe function. `api.emit(event, data)` emits a
+custom extension event to all listeners.
+
+| Event | Payload |
+| --- | --- |
+| `page:changed` | active page id |
+| `show:changed` | active show ref or `null` |
+| `project:changed` | active project id or `null` |
+| `edit:changed` | active edit object |
+| `output:toggled` | whether output display is active |
+| `theme:changed` | active theme id |
+| `timers:changed` | active timers array |
+
+### State (requires `state:read`)
+
+- `api.get(storeName)` — current value or `undefined` for an unknown store
+- `api.watch(storeName, handler, immediate = true)` — calls `handler(value)` immediately
+  by default and on every change; returns an unsubscribe function
+
+Allowed stores: `activePage`, `activeShow`, `activeProject`, `activeEdit`, `activeStage`,
+`activeTimers`, `outputDisplay`, `outputs`, `loaded`, `theme`, `themes`, `activeProfile`,
+`profiles`, `shows`, `showsCache`, `projects`, `special`, `actions`, `groups`, `categories`,
+`settingsTab`, `timers`, and `quickSearchActive`.
+
+### App controls (requires `app:control`)
+
+- `api.app.setPage(page)` — `"show" | "edit" | "stage" | "draw" | "settings"`
+- `api.app.openShow(showId)`
+- `api.app.openProject(projectId | null)`
+- `api.app.openSettings(tab?)`
+- `api.app.quickSearch()`
+- `api.app.setTheme(themeId)`
+- `api.app.toggleOutput()`
+
+### Actions (requires `actions:run`)
+
+- `api.actions.run(actionId)` — run an existing FreeShow custom action by id
+- `api.actions.runByName(name)` — run by closest matching name
+
+### Commands (requires `commands`)
+
+- `api.commands.register(id, { title?, run })`
+- `api.commands.unregister(id)`
+- `api.commands.run(id, ...args)`
+- `api.commands.list()` — `[{ id, title, extensionId }]`
+
+Commands are shared between enabled extensions and are removed automatically when their
+owner is disabled or uninstalled.
+
+### Settings (requires `settings`)
+
+- `api.settings.get(key, fallback?)` — stored value, manifest default, or fallback
+- `api.settings.set(key, value)` — persists and notifies listeners
+- `api.settings.onChange(key, handler)` — called when the value changes; returns an
+  unsubscribe function
+
+### UI (requires `ui:style`)
+
+- `api.ui.addStyle(css)` — injects a style element and returns a remover; styles are also
+  removed automatically when the extension is disabled
+
+## Package lifecycle
+
+- **Upgrade:** re-importing an extension with the same `id` replaces its files in place and
+  preserves its enabled state and settings.
+- **Uninstall:** remove from **Settings → Extensions** (two-step confirmation). The
+  extension folder, metadata, and stored settings are removed.
+- **Errors:** invalid manifests and unsafe file paths are rejected during install.
+  Invalid extension archives are not extracted into the active Extensions directory.
 
 ## Examples
 
-- `extensions/hello.fsextension` — feature extension with settings, a command, events,
-  and a toast.
-- `extensions/paper-studio.fsextension` — top-navigation interface with light and dark modes in a neutral, ProPresenter-inspired palette.
+- `extensions/hello.fsextension` — feature extension with settings, a command, events, and
+  a toast.
+- `extensions/paper-studio.fsextension` — top-navigation interface with light and dark modes
+  and a ProPresenter-inspired palette.
