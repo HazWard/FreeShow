@@ -4,9 +4,9 @@ export type ExtensionGroup = "interface" | "feature"
 
 export type ExtensionSettingFieldType = "text" | "textarea" | "number" | "toggle" | "dropdown" | "color"
 
-export type ExtensionPermission = "state:read" | "app:control" | "actions:run" | "commands" | "settings" | "ui:style"
+export type ExtensionPermission = "state:read" | "app:control" | "actions:run" | "commands" | "settings" | "ui:style" | "capture"
 
-export const EXTENSION_PERMISSIONS: ExtensionPermission[] = ["state:read", "app:control", "actions:run", "commands", "settings", "ui:style"]
+export const EXTENSION_PERMISSIONS: ExtensionPermission[] = ["state:read", "app:control", "actions:run", "commands", "settings", "ui:style", "capture"]
 
 export interface ExtensionSettingOption {
     value: string

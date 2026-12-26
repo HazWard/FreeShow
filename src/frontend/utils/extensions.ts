@@ -389,6 +389,12 @@ export function createExtensionApi(ext: Extension) {
             })
         },
 
+        capture: {
+            sources: gate("capture", (type: "screen" | "window" = "screen") =>
+                requestMain(type === "window" ? Main.GET_WINDOWS : Main.GET_SCREENS)
+            )
+        },
+
         _setError: setError
     }
 

@@ -217,6 +217,7 @@ function createMain() {
     if (RECORD_STARTUP_TIME) console.time("Main window content")
     loadWindowContent(mainWindow)
     setMainListeners()
+    setupUsbDeviceAccess(mainWindow)
 
     if (RECORD_STARTUP_TIME) console.timeEnd("Main window")
 
@@ -335,6 +336,24 @@ const windowBounds = {
             console.warn("Failed to save window bounds:", err)
         }
     }
+}
+
+// WebUSB access for feature extensions. Extensions select devices through
+// navigator.usb.requestDevice(); the chooser list is already filtered by the
+// requested devices, so grant the first match not yet granted this session.
+function setupUsbDeviceAccess(window: BrowserWindow) {
+    const session = window.webContents.session
+    const grantedUsbDevices = new Set<string>()
+
+    session.setDevicePermissionHandler((details: any) => details?.deviceType === "usb")
+
+    session.on("select-usb-device" as any, (event: any, details: any, callback: (deviceId?: string) => void) => {
+        event.preventDefault?.()
+        const devices = details?.deviceList || []
+        const device = devices.find((item: any) => item?.deviceId && !grantedUsbDevices.has(item.deviceId)) || devices[0]
+        if (device?.deviceId) grantedUsbDevices.add(device.deviceId)
+        callback(device?.deviceId)
+    })
 }
 
 export function maximizeMain() {

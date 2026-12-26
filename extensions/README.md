@@ -214,6 +214,8 @@ A feature script runs inside an async function and receives the `api` object:
 }
 ```
 
+Example `scripts/main.js`:
+
 ```js
 // scripts/main.js
 const greeting = () => api.settings.get("greeting", "Hello")
@@ -292,6 +294,12 @@ Feature scripts only receive API areas they declare in `permissions`:
 | `commands` | `api.commands` |
 | `settings` | `api.settings` |
 | `ui:style` | `api.ui.addStyle` |
+| `capture` | `api.capture.sources(type)` |
+
+Feature scripts run in the Electron renderer with WebUSB enabled, so an extension can
+request and drive a compatible USB device directly through `navigator.usb`. The chooser
+grants the first device matching the filters passed to `navigator.usb.requestDevice()` that
+has not already been granted in this session, so repeated requests can pair multiple devices.
 
 Unknown permissions are rejected during install. Base methods (`api.extension`,
 `api.apiVersion`, `api.log`, `api.toast`, `api.on`, `api.emit`) are always available.
@@ -370,6 +378,12 @@ owner is disabled or uninstalled.
 
 - `api.ui.addStyle(css)` — injects a style element and returns a remover; styles are also
   removed automatically when the extension is disabled
+
+### Capture (requires `capture`)
+
+- `api.capture.sources(type)` — resolves to `{ name, id }[]` from Electron's
+  `desktopCapturer`; `type` is `"screen"` or `"window"`. Pass the `id` to `getUserMedia`
+  with `chromeMediaSource: "desktop"`
 
 ## Package lifecycle
 

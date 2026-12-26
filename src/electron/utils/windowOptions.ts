@@ -33,6 +33,7 @@ export const mainOptions: BrowserWindowConstructorOptions = {
         nodeIntegration: !isProd,
         contextIsolation: true,
         allowRunningInsecureContent: false,
+        webusb: true, // feature extensions can talk directly to USB devices
         webviewTag: true, // website item
         backgroundThrottling: false, // allow "timers" to run in background
         autoplayPolicy: "no-user-gesture-required" // API-triggered playback (e.g. Stream Deck) has no user gesture
