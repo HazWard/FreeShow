@@ -3,6 +3,7 @@
     import type { Selected } from "../../../types/Main"
     import { activePopup, localeDirection, selected, theme, themes } from "../../stores"
     import { triggerClickOnEnterSpace } from "../../utils/clickable"
+    import { extensionThemeColors } from "../../utils/extensionTheme"
     import { customIcons } from "../../values/customIcons"
     import icons from "../../values/icons"
     import { fadeColor, hexToHSL, hslToHex } from "./color"
@@ -24,10 +25,10 @@
     const gradientId = `icon-gradient-${uid(5)}`
     export let gradientColor: string | null = null
     let baseColor = gradientColor || (gradient ? "#e800f0" : "#f0008c")
-    $: if ($themes[$theme]) updateBaseColor()
+    $: if ($themes[$theme] || $extensionThemeColors) updateBaseColor()
     function updateBaseColor() {
         if (gradientColor || gradient) return
-        baseColor = $themes[$theme]?.colors?.secondary || "#f0008c"
+        baseColor = $extensionThemeColors?.secondary || $themes[$theme]?.colors?.secondary || "#f0008c"
     }
 
     // smaller change

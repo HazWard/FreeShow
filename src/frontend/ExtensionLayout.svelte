@@ -21,6 +21,7 @@
     import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, ai, dictionary, editMode, focusMode, loaded, outputDisplay, outputs, projects, projectView, quickSearchActive, showChangeProfileMenu, showsCache, special } from "./stores"
     import type { Extension } from "./utils/extensions"
     import { defaultExtensionLayout } from "./utils/extensions"
+    import { extensionThemeColors } from "./utils/extensionTheme"
     import { translateText } from "./utils/language"
 
     export let extension: Extension
@@ -49,13 +50,16 @@
         previousId = $activeShow?.id
     }
 
-    const navItems = [
+    const primaryNavItems = [
         { id: "show", icon: "show" },
         { id: "edit", icon: "edit" },
-        { id: "stage", icon: "stage" },
+        { id: "stage", icon: "stage" }
+    ] as const
+    const utilityNavItems = [
         { id: "draw", icon: "draw" },
         { id: "settings", icon: "settings" }
     ] as const
+    const navItems = [...primaryNavItems, ...utilityNavItems] as const
 
     $: editDisabled = !$activeShow?.id || $activeShow?.type === "pdf"
 
@@ -102,6 +106,7 @@
             else document.documentElement.style.removeProperty(key)
         })
         previousTheme = {}
+        extensionThemeColors.set(null)
     }
 
     function applyTheme(theme: Extension["theme"]) {
@@ -115,6 +120,8 @@
             previousTheme[prop] = document.documentElement.style.getPropertyValue(prop)
             document.documentElement.style.setProperty(prop, value)
         })
+        extensionThemeColors.set(theme.colors || null)
+
         Object.entries(theme.font || {}).forEach(([key, value]) => {
             if (!value) return
             if (key === "family" && value === "sans-serif") value = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif'
@@ -165,7 +172,7 @@
 
                 {#if nav === "top"}
                     <nav class="top-nav">
-                        {#each navItems as item}
+                        {#each primaryNavItems as item}
                             <button class="nav-button" class:active={$activePage === item.id} title={translateText(`menu._title_${item.id}`, $dictionary)} aria-label={translateText(`menu.${item.id}`, $dictionary)} disabled={item.id === "edit" && editDisabled} on:click={() => openPage(item.id)}>
                                 <Icon id={item.icon} size={1.15} white />
                                 <span><T id={`menu.${item.id}`} /></span>
@@ -175,6 +182,14 @@
                 {/if}
 
                 <div class="top-actions">
+                    {#if nav === "top"}
+                        {#each utilityNavItems as item}
+                            <button class="icon-button utility-button" class:active={$activePage === item.id} title={translateText(`menu._title_${item.id}`, $dictionary)} aria-label={translateText(`menu.${item.id}`, $dictionary)} on:click={() => openPage(item.id)}>
+                                <Icon id={item.icon} size={1.15} white />
+                            </button>
+                        {/each}
+                    {/if}
+
                     <button class="icon-button" title={translateText("main.quick_search", $dictionary)} aria-label={translateText("main.quick_search", $dictionary)} on:click={() => quickSearchActive.set(true)}>
                         <Icon id="search" size={1.15} white />
                     </button>
@@ -432,11 +447,24 @@
         flex-shrink: 0;
         margin-inline-start: auto;
     }
+    .topbar.with-nav {
+        position: relative;
+    }
+    .topbar.with-nav .top-nav {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+    }
     .top-nav {
         display: flex;
         align-items: center;
         gap: 4px;
         flex-shrink: 0;
+    }
+    .icon-button.active {
+        background: color-mix(in srgb, var(--secondary) 16%, var(--primary));
+        border-color: color-mix(in srgb, var(--secondary) 38%, transparent);
+        color: var(--secondary);
     }
     .top-nav .nav-button {
         flex-direction: row;
