@@ -24,6 +24,7 @@ import { ChurchAppsChat } from "../contentProviders/churchApps/ChurchAppsChat"
 import { ContentProviderRegistry } from "../contentProviders/ContentProviderRegistry"
 import { deleteBackup, getBackups, restoreFiles } from "../data/backup"
 import { readExtensionBundle, uninstallExtension } from "../data/extensions"
+import { virtualDisplays } from "../output/VirtualDisplays"
 import { getLocalIPs } from "../data/bonjour"
 import { checkIfMediaDownloaded, downloadLessonsMedia, downloadMedia } from "../data/downloadMedia"
 import { save } from "../data/save"
@@ -127,7 +128,7 @@ export const mainResponses: MainResponses = {
     // OUTPUT
     [Main.GET_SCREENS]: () => getScreens(),
     [Main.GET_WINDOWS]: () => getScreens("window"),
-    [Main.GET_DISPLAYS]: () => screen.getAllDisplays(),
+    [Main.GET_DISPLAYS]: () => [...screen.getAllDisplays(), ...virtualDisplays.getAll()] as any,
     [Main.GET_GRAPHICS_DEVICES]: async () => await listGraphicsDevices(),
     [Main.GET_PERFORMANCE_METRICS]: () => getPerformanceMetrics(),
     [Main.OUTPUT]: (_, e) => (e.sender.id === getMainWindow()?.webContents.id ? "false" : "true"),
@@ -317,7 +318,11 @@ export const mainResponses: MainResponses = {
             return null
         }
     },
-    [Main.EXTENSION_UNINSTALL]: (data) => uninstallExtension(data.installId)
+    [Main.EXTENSION_UNINSTALL]: (data) => uninstallExtension(data.installId),
+    [Main.EXTENSION_DISPLAYS]: (data) => {
+        virtualDisplays.setForExtension(data.extensionId, data.displays || [])
+        return true
+    }
 }
 
 /// ///////

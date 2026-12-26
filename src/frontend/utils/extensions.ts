@@ -1,11 +1,14 @@
 import { get, writable } from "svelte/store"
-import type { ExtensionBundle, ExtensionLayoutConfig, ExtensionManifest, ExtensionPermission, ExtensionSettingField, InstalledExtension } from "../../types/Extensions"
+import type { ExtensionBundle, ExtensionLayoutConfig, ExtensionManifest, ExtensionPermission, ExtensionSettingField, ExtensionVirtualDisplay, InstalledExtension } from "../../types/Extensions"
 import type { Themes } from "../../types/Settings"
+import { OUTPUT } from "../../types/Channels"
 import { Main } from "../../types/IPC/Main"
 import { requestMain } from "../IPC/main"
 import { runActionId, runActionByName } from "../components/actions/actions"
 import { toggleOutputs } from "../components/helpers/output"
 import { newToast } from "./common"
+import { send } from "./request"
+import { onStreamFrame } from "./streamPort"
 import { actions, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, activeTimers, categories, groups, loaded, outputDisplay, outputs, profiles, projects, quickSearchActive, settingsTab, shows, showsCache, special, theme as themeStore, themes as themesStore, timers } from "../stores"
 
 export interface Extension {
@@ -144,6 +147,29 @@ export function importExtensionBundles(bundles: ExtensionBundle[]) {
 }
 
 // --- runtime ---
+
+const extensionDisplays: Map<string, Map<string, ExtensionVirtualDisplay & { id: string }>> = new Map()
+
+function syncExtensionDisplays(extensionId: string) {
+    const displays = [...(extensionDisplays.get(extensionId)?.values() || [])]
+    requestMain(Main.EXTENSION_DISPLAYS, { extensionId, displays }).catch((err) => console.error(`Could not sync virtual displays for ${extensionId}:`, err))
+}
+
+function syncOutputBoundsForDisplay(displayId: string, display: ExtensionVirtualDisplay) {
+    const changed: string[] = []
+    outputs.update((all: any) => {
+        Object.entries(all).forEach(([outputId, output]: [string, any]) => {
+            if (output?.screen !== displayId) return
+            output.bounds = { ...output.bounds, width: display.width, height: display.height }
+            changed.push(outputId)
+        })
+        return all
+    })
+    for (const id of changed) {
+        const output = get(outputs)[id]
+        if (output) send(OUTPUT, ["UPDATE_BOUNDS"], { id, ...output })
+    }
+}
 
 const watchableStores: { [key: string]: any } = {
     activePage,
@@ -392,7 +418,60 @@ export function createExtensionApi(ext: Extension) {
         capture: {
             sources: gate("capture", (type: "screen" | "window" = "screen") =>
                 requestMain(type === "window" ? Main.GET_WINDOWS : Main.GET_SCREENS)
-            )
+            ),
+            outputFrames: gate("capture", (outputId: string, width: number, handler: (frame: any) => void) => {
+                if (!outputId || typeof handler !== "function") return () => {}
+                const subscriber = "ext-" + Math.random().toString(36).slice(2, 10)
+                send(OUTPUT, ["PREVIEW_SUBSCRIBE"], { id: outputId, subscriber, width: Math.max(2, Math.round(Number(width) || 0)) })
+                const stopListener = onStreamFrame("PREVIEW", (data) => {
+                    if (data.id !== outputId) return
+                    try {
+                        handler(data.frame)
+                    } catch (err) {
+                        console.error(`Extension frame handler failed (${outputId}):`, err)
+                    }
+                })
+                const stop = () => {
+                    stopListener()
+                    send(OUTPUT, ["PREVIEW_UNSUBSCRIBE"], { id: outputId, subscriber })
+                }
+                disposers.push(stop)
+                return stop
+            })
+        },
+
+        displays: {
+            register: gate("displays", (display: ExtensionVirtualDisplay) => {
+                if (!display || !display.name || !(display.width > 0) || !(display.height > 0)) throw new Error("Invalid virtual display")
+                const localId = display.id || "display-" + Math.random().toString(36).slice(2, 8)
+                const id = `ext:${ext.id}:${localId}`
+                const entry = { ...display, id }
+                if (!extensionDisplays.has(ext.id)) extensionDisplays.set(ext.id, new Map())
+                extensionDisplays.get(ext.id)!.set(id, entry)
+                syncExtensionDisplays(ext.id)
+                syncOutputBoundsForDisplay(id, entry)
+                const remove = () => {
+                    const displays = extensionDisplays.get(ext.id)
+                    if (!displays?.has(id)) return
+                    displays.delete(id)
+                    syncExtensionDisplays(ext.id)
+                }
+                disposers.push(remove)
+                return id
+            }),
+            update: gate("displays", (id: string, patch: Partial<ExtensionVirtualDisplay>) => {
+                const entry = extensionDisplays.get(ext.id)?.get(id)
+                if (!entry) return
+                Object.assign(entry, patch, { id })
+                syncExtensionDisplays(ext.id)
+                syncOutputBoundsForDisplay(id, entry)
+            }),
+            unregister: gate("displays", (id: string) => {
+                const displays = extensionDisplays.get(ext.id)
+                if (!displays?.has(id)) return
+                displays.delete(id)
+                syncExtensionDisplays(ext.id)
+            })
         },
 
         _setError: setError

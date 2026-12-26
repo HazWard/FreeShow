@@ -24,6 +24,7 @@ import { setOutputAlwaysOnTop, useOutputPanel } from "./OutputAlwaysOnTop"
 import { OutputPresenter } from "./OutputPresenter"
 import { OutputVisibility } from "./OutputVisibility"
 import { RenderGroups } from "./RenderGroups"
+import { virtualDisplays } from "../VirtualDisplays"
 
 // Tracks timing stages for off-main GPU readback and transmission (in ms)
 type OffMainSegments = { consume: number; finish: number; enqueue: number; doneMain: number }
@@ -109,17 +110,22 @@ export class OutputLifecycle {
         // disable move/resize listeners during initialization
         OutputHelper.Bounds.disableWindowMoveListener()
 
+        // virtual-display outputs are capture-only offscreen renders, like invisible outputs
+        const virtualDisplay = virtualDisplays.get(output.screen)
+        const captureOnly = output.invisible || !!virtualDisplay
+        const effectiveOutput = captureOnly ? { ...output, invisible: true, bounds: virtualDisplay ? { ...output.bounds, width: virtualDisplay.width, height: virtualDisplay.height } : output.bounds } : output
+
         // invisible/capture outputs render DPI-corrected so capturePage() matches the configured resolution
-        let resolvedBounds = output.invisible ? output.bounds : OutputVisibility.resolveOutputBounds(output)
+        let resolvedBounds = captureOnly ? effectiveOutput.bounds : OutputVisibility.resolveOutputBounds(output)
         // shareable pages render at the class's largest size; sendSize stays this output's own
-        const sendSize = { width: output.bounds.width, height: output.bounds.height }
-        const groupSize = shareable && this.isOsrOutput(output) ? RenderGroups.renderSize(id) : null
+        const sendSize = { width: effectiveOutput.bounds.width, height: effectiveOutput.bounds.height }
+        const groupSize = shareable && this.isOsrOutput(effectiveOutput) ? RenderGroups.renderSize(id) : null
         if (groupSize && (groupSize.width !== resolvedBounds.width || groupSize.height !== resolvedBounds.height)) resolvedBounds = { ...resolvedBounds, ...groupSize }
-        const renderBounds = OutputHelper.Bounds.getRenderBounds(output, resolvedBounds)
-        const outputWindow = this.createOutputWindow({ ...renderBounds, alwaysOnTop: output.alwaysOnTop !== false, backgroundColor: output.transparent ? "#00000000" : "#000000" }, id, output.name, output)
+        const renderBounds = OutputHelper.Bounds.getRenderBounds(effectiveOutput, resolvedBounds)
+        const outputWindow = this.createOutputWindow({ ...renderBounds, alwaysOnTop: output.alwaysOnTop !== false, backgroundColor: output.transparent ? "#00000000" : "#000000" }, id, output.name, effectiveOutput)
         // const previewWindow = this.createPreviewWindow({ ...output.bounds, backgroundColor: "#000000" })
 
-        OutputHelper.setOutput(id, { window: outputWindow, osr: this.isOsrOutput(output), invisible: output.invisible, boundsLocked: output.boundsLocked, screen: output.screen, intendedBounds: resolvedBounds, sendSize, transparent: output.transparent, webrtcData: output.webrtcData, rtmpData: output.rtmpData })
+        OutputHelper.setOutput(id, { window: outputWindow, osr: this.isOsrOutput(effectiveOutput), invisible: captureOnly, boundsLocked: output.boundsLocked, screen: output.screen, intendedBounds: resolvedBounds, sendSize, transparent: output.transparent, webrtcData: output.webrtcData, rtmpData: output.rtmpData })
         // OutputHelper.setOutput(id, { window: outputWindow, previewWindow: previewWindow })
         OutputHelper.Bounds.updateBounds({ id: output.id!, bounds: resolvedBounds })
         this.updateWindowConstraints(id)

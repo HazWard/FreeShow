@@ -19,6 +19,7 @@ export class CaptureHelper {
         webrtc: 30, // WebRTC (canvas stream, up to 30 fps)
         rtmp: 30, // RTMP
         recorder: 30, // Output recording
+        preview: 30, // Extension preview/output frame subscribers
         unconnected: 1,
         connected: 30 // NDI
     }
@@ -45,7 +46,8 @@ export class CaptureHelper {
             stage: this.framerates.stage,
             webrtc: this.framerates.webrtc,
             rtmp: this.framerates.rtmp,
-            recorder: this.framerates.recorder
+            recorder: this.framerates.recorder,
+            preview: this.framerates.preview
         }
     }
 
@@ -75,6 +77,7 @@ export class CaptureHelper {
         if (activeOptions.webrtc) activeRates.push(framerates.webrtc || 1)
         if (activeOptions.rtmp) activeRates.push(framerates.rtmp || 1)
         if (activeOptions.recorder) activeRates.push(framerates.recorder || 30)
+        if (activeOptions.preview) activeRates.push(framerates.preview || 30)
         return activeRates.length > 0 ? Math.max(...activeRates) : 1
     }
 

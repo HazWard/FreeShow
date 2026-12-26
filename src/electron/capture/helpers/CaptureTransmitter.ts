@@ -34,7 +34,7 @@ export class CaptureTransmitter {
         const captureOptions = OutputHelper.getOutput(captureId)?.captureOptions
         if (!captureOptions) return
 
-        const channelKeys = ["ndi", "omt", "blackmagic", "server", "stage", "webrtc", "rtmp", "recorder"]
+        const channelKeys = ["ndi", "omt", "blackmagic", "server", "stage", "preview", "webrtc", "rtmp", "recorder"]
         channelKeys.forEach((key) => {
             if (captureOptions.options[key]) this.startChannel(captureId, key)
         })
@@ -81,7 +81,7 @@ export class CaptureTransmitter {
             .filter((k) => k.startsWith(`${captureId}-`))
             .map((k) => this.channels[k].key)
             .filter((key) => key !== "ndi" && key !== "omt" && key !== "rtmp" && key !== "blackmagic" && key !== "webrtc" && key !== "recorder")
-        if (heavy.some((key) => key !== "server" && key !== "stage")) return null
+        if (heavy.some((key) => key !== "server" && key !== "stage" && key !== "preview")) return null
         return heavy
     }
 
@@ -111,9 +111,9 @@ export class CaptureTransmitter {
                 .filter((k) => k.startsWith(`${id}-`))
                 .map((k) => this.channels[k].key)
                 .filter((key) => key !== "ndi" && key !== "omt" && key !== "rtmp" && key !== "blackmagic" && key !== "webrtc" && key !== "recorder")
-            if (heavy.some((key) => key !== "server" && key !== "stage")) return { eligible: false, needsScaled: false }
+            if (heavy.some((key) => key !== "server" && key !== "stage" && key !== "preview")) return { eligible: false, needsScaled: false }
             // without it the preview falls back to a mirror that decodes the media again
-            if (PreviewStream.hasSubscribers(id) || (heavy.length && viewers)) needsScaled = true
+            if (heavy.includes("preview") || PreviewStream.hasSubscribers(id) || (heavy.length && viewers)) needsScaled = true
         }
         return { eligible: true, needsScaled }
     }

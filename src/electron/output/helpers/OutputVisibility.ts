@@ -6,13 +6,14 @@ import type { Output } from "../../../types/Output"
 import { OutputHelper } from "../OutputHelper"
 import { setOutputAlwaysOnTop } from "./OutputAlwaysOnTop"
 import { OutputBounds } from "./OutputBounds"
+import { virtualDisplays } from "../VirtualDisplays"
 
 export class OutputVisibility {
     static async toggleOutputs(data: { outputs: (Output & { id: string })[]; state: boolean; force?: boolean; autoStartup?: boolean; autoPosition?: boolean }) {
         const newStates: { id: string; active: boolean | "invisible" }[] = []
 
         // list order decides stacking; offscreen outputs are created first (awaited) so displayed ones can join their render
-        const rendersOffscreen = (o: Output) => !!(o.ndi || o.omt || o.webrtc || o.rtmp || o.blackmagic || o.invisible)
+        const rendersOffscreen = (o: Output) => !!(o.ndi || o.omt || o.webrtc || o.rtmp || o.blackmagic || o.invisible || virtualDisplays.isVirtual(o.screen))
         const needsWindow = (o: Output & { id: string }) => {
             const win = OutputHelper.getOutput(o.id)?.window
             return !win || win.isDestroyed()
@@ -41,8 +42,9 @@ export class OutputVisibility {
             if (!window || window.isDestroyed()) return false
         }
 
-        if (output.invisible) {
-            OutputHelper.setOutput(output.id, { ...OutputHelper.getOutput(output.id), invisible: true })
+        if (output.invisible || virtualDisplays.isVirtual(output.screen)) {
+            const stored = OutputHelper.getOutput(output.id)
+            if (stored) OutputHelper.setOutput(output.id, { ...stored, invisible: true })
             if (window.isVisible()) this.hideWindow(window)
             // capture-only: render at the configured resolution (DPI-corrected)
             OutputBounds.updateBounds({ id: output.id, bounds: output.bounds })
@@ -75,6 +77,8 @@ export class OutputVisibility {
     }
 
     static resolveOutputBounds(output: Partial<Output> & { bounds: Rectangle; boundsLocked?: boolean; screen?: string | null }, autoPosition = false): Rectangle {
+        const virtualDisplay = virtualDisplays.get(output.screen)
+        if (virtualDisplay) return { ...(output.bounds || { x: 0, y: 0 }), width: virtualDisplay.width, height: virtualDisplay.height }
         const displays = screen.getAllDisplays()
         const primaryBounds = displays.length ? displays[0].bounds : { x: 0, y: 0, width: 1920, height: 1080 }
         const hasValidBounds = !!(output.bounds?.width && output.bounds?.height)

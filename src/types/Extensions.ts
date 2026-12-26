@@ -4,9 +4,9 @@ export type ExtensionGroup = "interface" | "feature"
 
 export type ExtensionSettingFieldType = "text" | "textarea" | "number" | "toggle" | "dropdown" | "color"
 
-export type ExtensionPermission = "state:read" | "app:control" | "actions:run" | "commands" | "settings" | "ui:style" | "capture"
+export type ExtensionPermission = "state:read" | "app:control" | "actions:run" | "commands" | "settings" | "ui:style" | "capture" | "displays"
 
-export const EXTENSION_PERMISSIONS: ExtensionPermission[] = ["state:read", "app:control", "actions:run", "commands", "settings", "ui:style", "capture"]
+export const EXTENSION_PERMISSIONS: ExtensionPermission[] = ["state:read", "app:control", "actions:run", "commands", "settings", "ui:style", "capture", "displays"]
 
 export interface ExtensionSettingOption {
     value: string
@@ -40,6 +40,14 @@ export interface ExtensionLayoutConfig {
     gap?: number
     padding?: number
     cardStyle?: boolean
+}
+
+export interface ExtensionVirtualDisplay {
+    id?: string
+    name: string
+    width: number
+    height: number
+    modes?: { width: number; height: number; refreshHz?: number; label?: string }[]
 }
 
 export interface ExtensionInterfaceMode {

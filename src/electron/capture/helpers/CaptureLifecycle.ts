@@ -186,7 +186,7 @@ export class CaptureLifecycle {
             capture.frameSubscription = null
         }
 
-        const channels = ["ndi", "omt", "blackmagic", "server", "stage", "webrtc", "rtmp", "recorder"]
+        const channels = ["ndi", "omt", "blackmagic", "server", "stage", "preview", "webrtc", "rtmp", "recorder"]
         channels.forEach((channel) => CaptureHelper.Transmitter.stopChannel(id, channel))
 
         if (wasActive) console.info("Capture - stopping: " + id)

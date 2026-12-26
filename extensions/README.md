@@ -294,12 +294,18 @@ Feature scripts only receive API areas they declare in `permissions`:
 | `commands` | `api.commands` |
 | `settings` | `api.settings` |
 | `ui:style` | `api.ui.addStyle` |
-| `capture` | `api.capture.sources(type)` |
+| `capture` | `api.capture.sources(type)`, `api.capture.outputFrames(...)` |
+| `displays` | `api.displays` virtual display registration |
 
 Feature scripts run in the Electron renderer with WebUSB enabled, so an extension can
 request and drive a compatible USB device directly through `navigator.usb`. The chooser
 grants the first device matching the filters passed to `navigator.usb.requestDevice()` that
 has not already been granted in this session, so repeated requests can pair multiple devices.
+
+Extensions can also register virtual displays with `api.displays`. Registered displays are
+appended to `GET_DISPLAYS`, so outputs can select them just like a physical screen. An
+output whose `screen` is a virtual display renders offscreen at the display's resolution
+and its rendered frames can be subscribed to with `api.capture.outputFrames`.
 
 Unknown permissions are rejected during install. Base methods (`api.extension`,
 `api.apiVersion`, `api.log`, `api.toast`, `api.on`, `api.emit`) are always available.
@@ -384,6 +390,20 @@ owner is disabled or uninstalled.
 - `api.capture.sources(type)` — resolves to `{ name, id }[]` from Electron's
   `desktopCapturer`; `type` is `"screen"` or `"window"`. Pass the `id` to `getUserMedia`
   with `chromeMediaSource: "desktop"`
+- `api.capture.outputFrames(outputId, width, handler)` — subscribes to rendered frames from
+  an output and returns an unsubscribe function. `handler(frame)` receives
+  `{ xres, yres, format, data }` where `format` is `"bgra"` or `"rgba"` and `data` is a
+  `Uint8Array`. Copy the frame before returning if you need to keep it after the callback.
+
+### Displays (requires `displays`)
+
+- `api.displays.register({ id?, name, width, height, modes? })` — registers a virtual
+  display and returns its full id (prefixed with the extension id). `modes` is an optional
+  array of `{ width, height, refreshHz? }` describing selectable resolutions.
+- `api.displays.update(id, patch)` — updates name, size, or modes; outputs targeting that
+  display are resized automatically.
+- `api.displays.unregister(id)` — removes the display. Registered displays are also removed
+  automatically when the extension is disabled or uninstalled.
 
 ## Package lifecycle
 

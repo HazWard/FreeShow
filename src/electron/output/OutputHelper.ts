@@ -15,6 +15,8 @@ import { OutputRecording } from "../streaming/OutputRecording"
 import { MediaLayers } from "./helpers/MediaLayers"
 import type { Output as OutputData } from "./Output"
 import { RenderGroups } from "./helpers/RenderGroups"
+import { virtualDisplays } from "./VirtualDisplays"
+import { CaptureHelper } from "../capture/CaptureHelper"
 
 export class OutputHelper {
     static receiveOutput(_e: Electron.IpcMainEvent, msg: Message) {
@@ -36,8 +38,14 @@ export class OutputHelper {
 
             STREAM_LAYER: (data: { id: string; active: boolean; source?: string; release?: boolean }) => OutputLifecycle.requestVideoLayer(data.id, !!data.active, data.source || "", !!data.release),
             MEDIA_LAYERS: (data: { outputId: string; layers: any[]; fill: number[] }) => MediaLayers.update(data.outputId, data.layers || [], data.fill || [0, 0, 0]),
-            PREVIEW_SUBSCRIBE: (data: { id: string; subscriber?: string; width?: number }) => PreviewStream.subscribe(data.id, data.subscriber, data.width),
-            PREVIEW_UNSUBSCRIBE: (data: { id: string; subscriber?: string }) => PreviewStream.unsubscribe(data.id, data.subscriber),
+            PREVIEW_SUBSCRIBE: (data: { id: string; subscriber?: string; width?: number }) => {
+                PreviewStream.subscribe(data.id, data.subscriber, data.width)
+                OutputHelper.updateVirtualPreviewCapture(data.id)
+            },
+            PREVIEW_UNSUBSCRIBE: (data: { id: string; subscriber?: string }) => {
+                PreviewStream.unsubscribe(data.id, data.subscriber)
+                OutputHelper.updateVirtualPreviewCapture(data.id)
+            },
             PREVIEW_SIZE: (data: { id: string; subscriber: string; width: number }) => PreviewStream.setWidth(data.id, data.subscriber, data.width),
             CAPTURE: (data: { id: string; captures: { [key: string]: boolean } }) => CaptureHelper.Lifecycle.startCapture(data.id, data.captures),
             RECORD_OUTPUT: (data: { id: string; state: boolean; name?: string; path?: string }) => (data.state ? OutputRecording.start(data.id, data.name || `${data.id}.mp4`, data.path) : OutputRecording.stop(data.id)),
@@ -63,6 +71,12 @@ export class OutputHelper {
 
     static getOutput(id: string) {
         return this.outputs[id]
+    }
+
+    static updateVirtualPreviewCapture(id: string) {
+        const output = this.outputs[id]
+        if (!output || !virtualDisplays.isVirtual(output.screen)) return
+        CaptureHelper.Lifecycle.startCapture(id, { preview: PreviewStream.hasSubscribers(id) })
     }
 
     static getAllOutputs() {
