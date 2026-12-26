@@ -2,6 +2,7 @@
     import { createEventDispatcher } from "svelte"
     import type { Condition } from "../../../types/Show"
     import { actionRevealUsed, actions, activePopup, ai, audioPlaylists, audioStreams, categories, effects, emitters, obsData, outputs, overlays, popupData, projects, scenes, shows, stageShows, styles, templates, timers, variables } from "../../stores"
+    import { extensionCommandsStore } from "../../utils/extensionCommands"
     import { translateText } from "../../utils/language"
     import { formatSearch } from "../../utils/search"
     import { isConditionMet } from "../edit/scripts/itemHelpers"
@@ -127,6 +128,16 @@
                 // if (list && id.includes("index_select")) return false
                 return true
             }),
+        // extension commands
+        ...((list && !full) || mode
+            ? []
+            : $extensionCommandsStore.map((command) => ({
+                  id: command.actionId,
+                  name: command.title,
+                  icon: "actions",
+                  common: false,
+                  section: "settings.extensions"
+              }))),
         // custom special
         ...((list && !full) || mode ? [] : [{ id: "wait", name: translateText("animate.wait"), icon: "time_in", common: true, section: "popup.action" }])
     ].map((a, i) => {

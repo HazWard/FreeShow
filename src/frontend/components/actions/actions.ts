@@ -5,6 +5,7 @@ import { actionHistory, actions, audioPlaylists, audioRouting, audioStreams, out
 import { newToast, wait } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { getShowBPM } from "../drawer/audio/metronome"
+import { getExtensionCommandByActionId } from "../../utils/extensionCommands"
 import { getDynamicValue, isConditionMet } from "../edit/scripts/itemHelpers"
 import { clone, keysToID } from "../helpers/array"
 import { history } from "../helpers/history"
@@ -114,7 +115,8 @@ export async function runAction(action, { midiIndex = -1, slideIndex = -1, outpu
             return
         }
 
-        if (!API_ACTIONS[actionId]) {
+        const extensionCommand = getExtensionCommandByActionId(actionId)
+        if (!API_ACTIONS[actionId] && !extensionCommand) {
             console.error("Missing API for trigger")
             return
         }
@@ -137,7 +139,8 @@ export async function runAction(action, { midiIndex = -1, slideIndex = -1, outpu
             await wait(10)
         }
 
-        await API_ACTIONS[actionId](triggerData, { source })
+        if (extensionCommand) await extensionCommand.run(triggerData)
+        else await API_ACTIONS[actionId](triggerData, { source })
 
         // add to history
         actionHistory.update((a) => {

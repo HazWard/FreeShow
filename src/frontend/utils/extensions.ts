@@ -9,7 +9,8 @@ import { toggleOutputs } from "../components/helpers/output"
 import { newToast } from "./common"
 import { send } from "./request"
 import { onStreamFrame } from "./streamPort"
-import { actions, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, activeTimers, categories, groups, loaded, outputDisplay, outputs, profiles, projects, quickSearchActive, settingsTab, shows, showsCache, special, theme as themeStore, themes as themesStore, timers } from "../stores"
+import { actions, activeDrawerTab, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, activeTimers, categories, dictionary, focusMode, groups, loaded, os, outputCache, outputDisplay, outputSlideCache, outputState, outputs, playingAudio, playingVideos, profiles, projects, quickSearchActive, settingsTab, shows, showsCache, slideTimers, special, theme as themeStore, themes as themesStore, timers, version } from "../stores"
+import { getExtensionCommand, listExtensionCommands, registerExtensionCommand, unregisterExtensionCommand } from "./extensionCommands"
 
 export interface Extension {
     id: string
@@ -178,7 +179,11 @@ const watchableStores: { [key: string]: any } = {
     activeEdit,
     activeStage,
     activeTimers,
+    activeDrawerTab,
     outputDisplay,
+    outputState,
+    outputCache,
+    outputSlideCache,
     outputs,
     loaded,
     theme: themeStore,
@@ -194,11 +199,17 @@ const watchableStores: { [key: string]: any } = {
     categories,
     settingsTab,
     timers,
+    slideTimers,
+    playingAudio,
+    playingVideos,
+    dictionary,
+    version,
+    os,
+    focusMode,
     quickSearchActive
 }
 
 const eventListeners = new Map<string, Set<(...args: any[]) => void>>()
-const extensionCommands = new Map<string, ExtensionCommand & { extensionId: string }>()
 const settingsListeners = new Map<string, Map<string, Set<(value: any) => void>>>()
 const lastSettingsValues = new Map<string, { [key: string]: any }>()
 let activeModules = new Map<string, { script: string; api: any; dispose: () => void }>()
@@ -239,6 +250,13 @@ export function emitExtensionEvent(event: string, data?: any) {
             console.error(`Extension event handler failed (${event}):`, err)
         }
     })
+}
+
+async function runBuiltInAction(id: string, data?: any) {
+    const { API_ACTIONS } = await import("../components/actions/api")
+    const action = (API_ACTIONS as any)[id]
+    if (!action) throw new Error(`Unknown action: ${id}`)
+    return await action(data, { source: "extension" })
 }
 
 export async function uninstallExtension(id: string) {
@@ -343,31 +361,49 @@ export function createExtensionApi(ext: Extension) {
             }),
             quickSearch: gate("app:control", () => quickSearchActive.set(true)),
             setTheme: gate("app:control", (themeId: string) => themeStore.set(themeId)),
-            toggleOutput: gate("app:control", () => toggleOutputs(null)),
-            refresh: gate("state:read", () => get(loaded))
+            toggleOutput: gate("app:control", (outputId?: string) => toggleOutputs(outputId ? [outputId] : null)),
+            setOutputScreen: gate("app:control", async (outputId: string, screenId: string | null) => {
+                if (!get(outputs)[outputId]) throw new Error(`Unknown output: ${outputId}`)
+                const displays: any[] = screenId ? (await requestMain(Main.GET_DISPLAYS)) || [] : []
+                const display = displays.find((a) => String(a.id) === String(screenId))
+                if (screenId && !display) throw new Error(`Unknown display: ${screenId}`)
+                outputs.update((a: any) => {
+                    const out = a[outputId]
+                    if (!out) return a
+                    if (display) {
+                        out.screen = String(display.id)
+                        if (display.bounds) out.bounds = { ...display.bounds }
+                    } else {
+                        out.screen = null
+                    }
+                    return a
+                })
+                const updated = get(outputs)[outputId]
+                if (updated) send(OUTPUT, ["UPDATE_BOUNDS"], { id: outputId, ...updated })
+            }),
+            nextSlide: gate("app:control", () => runBuiltInAction("next_slide")),
+            previousSlide: gate("app:control", () => runBuiltInAction("previous_slide")),
+            startShow: gate("app:control", (showId: string) => runBuiltInAction("start_show", { id: showId })),
+            clearSlide: gate("app:control", () => runBuiltInAction("clear_slide")),
+            clearAll: gate("app:control", () => runBuiltInAction("clear_all"))
         },
 
         actions: {
             run: gate("actions:run", (actionId: string) => runActionId(actionId, "extension")),
-            runByName: gate("actions:run", (name: string) => runActionByName(name, "extension"))
+            runByName: gate("actions:run", (name: string) => runActionByName(name, "extension")),
+            trigger: gate("actions:run", (id: string, data?: any) => runBuiltInAction(id, data))
         },
 
         commands: {
             register: gate("commands", (id: string, command: { title?: string; run: (...args: any[]) => any }) => {
                 if (!id || !command || typeof command.run !== "function") return
-                extensionCommands.set(id, { id, title: command.title || id, run: command.run, extensionId: ext.id })
-                disposers.push(() => {
-                    const current = extensionCommands.get(id)
-                    if (current?.extensionId === ext.id) extensionCommands.delete(id)
-                })
+                registerExtensionCommand({ id, title: command.title || id, run: command.run, extensionId: ext.id })
+                disposers.push(() => unregisterExtensionCommand(id, ext.id))
             }),
-            unregister: gate("commands", (id: string) => {
-                const current = extensionCommands.get(id)
-                if (current?.extensionId === ext.id) extensionCommands.delete(id)
-            }),
-            run: gate("commands", (id: string, ...args: any[]) => extensionCommands.get(id)?.run(...args)),
+            unregister: gate("commands", (id: string) => unregisterExtensionCommand(id, ext.id)),
+            run: gate("commands", (id: string, ...args: any[]) => getExtensionCommand(id)?.run(...args)),
             list: gate("commands", () =>
-                [...extensionCommands.values()].map((a) => ({
+                listExtensionCommands().map((a) => ({
                     id: a.id,
                     title: a.title,
                     extensionId: a.extensionId
@@ -416,9 +452,7 @@ export function createExtensionApi(ext: Extension) {
         },
 
         capture: {
-            sources: gate("capture", (type: "screen" | "window" = "screen") =>
-                requestMain(type === "window" ? Main.GET_WINDOWS : Main.GET_SCREENS)
-            ),
+            sources: gate("capture", (type: "screen" | "window" = "screen") => requestMain(type === "window" ? Main.GET_WINDOWS : Main.GET_SCREENS)),
             outputFrames: gate("capture", (outputId: string, width: number, handler: (frame: any) => void) => {
                 if (!outputId || typeof handler !== "function") return () => {}
                 const subscriber = "ext-" + Math.random().toString(36).slice(2, 10)
@@ -574,7 +608,27 @@ export function deactivateAllExtensions() {
 }
 
 export function setupExtensionEvents() {
+    let previousSlides: { [outputId: string]: string } = {}
+    let slidesInitialized = false
+    const stopSlides = outputs.subscribe((all: any) => {
+        const next: { [outputId: string]: string } = {}
+        const changed: { outputId: string; slide: any }[] = []
+        Object.entries(all || {}).forEach(([outputId, output]: [string, any]) => {
+            const slide = output?.out?.slide || null
+            const key = JSON.stringify(slide)
+            next[outputId] = key
+            if (slidesInitialized && previousSlides[outputId] !== key) changed.push({ outputId, slide })
+        })
+        previousSlides = next
+        if (!slidesInitialized) {
+            slidesInitialized = true
+            return
+        }
+        changed.forEach((data) => emitExtensionEvent("slide:changed", data))
+    })
+
     const unsubscribers = [
+        stopSlides,
         activePage.subscribe((value) => emitExtensionEvent("page:changed", value)),
         activeShow.subscribe((value) => emitExtensionEvent("show:changed", value)),
         activeProject.subscribe((value) => emitExtensionEvent("project:changed", value)),

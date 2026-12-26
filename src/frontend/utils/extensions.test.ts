@@ -2,6 +2,7 @@ import { get } from "svelte/store"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { ExtensionBundle } from "../../types/Extensions"
 import { special } from "../stores"
+import { extensionCommandsStore } from "./extensionCommands"
 import { createExtensionApi, extensionBundles, importExtensionBundles, notifyExtensionSettings, syncExtensionRuntime, toExtension, uninstallExtension } from "./extensions"
 
 vi.mock("../IPC/main", () => ({ requestMain: vi.fn(async () => true) }))
@@ -146,6 +147,18 @@ describe("extension runtime API and settings", () => {
         expect(() => api.app.setPage("settings")).toThrow(/permission/i)
         expect(() => api.get("activePage")).toThrow(/permission/i)
         dispose()
+    })
+
+    it("exposes registered commands and removes them when disposed", () => {
+        const bundle = featureBundle({ manifest: { ...featureBundle().manifest, permissions: ["commands"] } })
+        const extension = toExtension({ id: bundle.id, installId: bundle.installId, manifest: bundle.manifest }, bundle)
+        const { api, dispose } = createExtensionApi(extension)
+
+        api.commands.register("hello.greet", { title: "Say hello", run: vi.fn() })
+        expect(get(extensionCommandsStore).map((command) => command.id)).toContain("hello.greet")
+
+        dispose()
+        expect(get(extensionCommandsStore).map((command) => command.id)).not.toContain("hello.greet")
     })
 
     it("runs enabled scripts and stops them when disabled", async () => {

@@ -7,6 +7,7 @@ import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } fro
 import { Main } from "../types/IPC/Main"
 import type { Dictionary } from "../types/Settings"
 import { cleanupProtectedCache, registerProtectedProtocol } from "./data/protected"
+import { registerExtensionProtocol } from "./data/extensionProtocol"
 import { config, setupStores } from "./data/store"
 import { receiveMain, sendMain } from "./IPC/main"
 import { autoErrorReport } from "./IPC/responsesMain"
@@ -99,6 +100,16 @@ protocol.registerSchemesAsPrivileged([
             corsEnabled: true,
             stream: true
         }
+    },
+    {
+        scheme: "freeshow-extension",
+        privileges: {
+            standard: true,
+            secure: true,
+            supportFetchAPI: true,
+            corsEnabled: true,
+            stream: true
+        }
     }
 ])
 
@@ -147,6 +158,7 @@ async function startApp() {
     await setupStores()
 
     registerProtectedProtocol()
+    registerExtensionProtocol()
     cleanupProtectedCache().catch((err) => console.error("Protected cache cleanup failed:", err))
 
     if (RECORD_STARTUP_TIME) console.timeEnd("Initial")

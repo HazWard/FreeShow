@@ -34,6 +34,19 @@
     $: activeCss = selectedMode?.css || extension.css || ""
     $: styleVars = `--ext-rail-width: ${l.railWidth}px; --ext-library-width: ${l.libraryWidth}px; --ext-inspector-width: ${l.inspectorWidth}px; --ext-header-height: ${l.headerHeight}px; --ext-panel-radius: ${l.panelRadius}px; --ext-gap: ${l.gap}px; --ext-padding: ${l.padding}px;`
 
+    function getSettingCssVars(values: { [key: string]: any }, fields: Extension["settings"]) {
+        return (fields || [])
+            .map((field) => {
+                const value = values[field.key] !== undefined ? values[field.key] : field.default
+                if (value === undefined || value === null) return ""
+                const key = String(field.key).replace(/[^a-zA-Z0-9_-]/g, "-")
+                return `--ext-setting-${key}: ${value};`
+            })
+            .filter(Boolean)
+            .join(" ")
+    }
+    $: settingVars = getSettingCssVars($special.extensionSettings?.[extension.id] || {}, extension.settings)
+
     $: page = $activePage
     $: pageTitle = translateText(`menu.${page}`, $dictionary)
     $: currentShow = $activeShow?.id ? $showsCache[$activeShow.id] : null
@@ -138,7 +151,7 @@
     })
 </script>
 
-<div class="ui-extension-root" class:nav-left={nav === "left"} class:nav-top={nav === "top"} class:no-nav={nav === "none"} class:flat={!l.cardStyle} class:focus={$focusMode} style={styleVars} data-extension={extension.id} data-mode={modeId || ""}>
+<div class="ui-extension-root" class:nav-left={nav === "left"} class:nav-top={nav === "top"} class:no-nav={nav === "none"} class:flat={!l.cardStyle} class:focus={$focusMode} style="{styleVars} {settingVars}" data-extension={extension.id} data-mode={modeId || ""}>
     {#if nav === "left" && !$focusMode}
         <aside class="rail">
             <div class="brand">F</div>

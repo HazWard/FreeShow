@@ -27,7 +27,7 @@ FreeShow's core. A completed extension is a `.fsextension` file (a ZIP archive).
    extensions are installed disabled for safety; enable one with its toggle.
 
 Selecting an interface extension applies its layout, theme, and CSS. Switching back to
-**Classic** removes its styles and restores the previous theme. Feature extensions run
+**Default** removes its styles and restores the previous theme. Feature extensions run
 only while enabled. Each extension's configuration fields and errors appear on the same
 page.
 
@@ -47,6 +47,10 @@ my-extension.fsextension  (zip)
 
 All paths in the manifest are relative to the extension folder. Absolute paths and `..`
 traversal are rejected during install and read.
+
+Files inside an installed extension, including `assets/`, are served to the renderer at
+`freeshow-extension://<extension-id>/<path>`. For example an interface stylesheet can use
+`background: url("freeshow-extension://com.example.studio/assets/logo.png")`.
 
 ## Manifest reference
 
@@ -166,6 +170,10 @@ mode is also available as `[data-mode="light"]` / `[data-mode="dark"]` on the ro
 The shell exposes these stable classes: `.ui-extension-root`, `.rail`, `.topbar`, `.top-nav`,
 `.top-actions`, `.workspace`, `.library-panel`, `.stage-panel`, `.inspector-panel`,
 `.drawer-dock`, `.nav-button`, `.icon-button`, and `.output-button`.
+
+Interface extensions can also declare `settings`. Their current values are exposed as CSS
+custom properties on `.ui-extension-root` using the `--ext-setting-<key>` name (for
+example a setting with key `accent` is available as `var(--ext-setting-accent)`).
 
 ### Theme file shape
 
@@ -288,9 +296,9 @@ Feature scripts only receive API areas they declare in `permissions`:
 
 | Permission | Enables |
 | --- | --- |
-| `state:read` | `api.get`, `api.watch`, and `api.app.refresh` |
+| `state:read` | `api.get` and `api.watch` |
 | `app:control` | Page, show, project, settings, quick-search, theme, and output controls |
-| `actions:run` | `api.actions.run`, `api.actions.runByName` |
+| `actions:run` | `api.actions.run`, `api.actions.runByName`, `api.actions.trigger` |
 | `commands` | `api.commands` |
 | `settings` | `api.settings` |
 | `ui:style` | `api.ui.addStyle` |
@@ -333,6 +341,7 @@ custom extension event to all listeners.
 | `show:changed` | active show ref or `null` |
 | `project:changed` | active project id or `null` |
 | `edit:changed` | active edit object |
+| `slide:changed` | `{ outputId, slide }` when an output's slide changes |
 | `output:toggled` | whether output display is active |
 | `theme:changed` | active theme id |
 | `timers:changed` | active timers array |
@@ -344,9 +353,11 @@ custom extension event to all listeners.
   by default and on every change; returns an unsubscribe function
 
 Allowed stores: `activePage`, `activeShow`, `activeProject`, `activeEdit`, `activeStage`,
-`activeTimers`, `outputDisplay`, `outputs`, `loaded`, `theme`, `themes`, `activeProfile`,
-`profiles`, `shows`, `showsCache`, `projects`, `special`, `actions`, `groups`, `categories`,
-`settingsTab`, `timers`, and `quickSearchActive`.
+`activeTimers`, `activeDrawerTab`, `outputDisplay`, `outputState`, `outputCache`,
+`outputSlideCache`, `outputs`, `loaded`, `theme`, `themes`, `activeProfile`, `profiles`,
+`shows`, `showsCache`, `projects`, `special`, `actions`, `groups`, `categories`, `settingsTab`,
+`timers`, `slideTimers`, `playingAudio`, `playingVideos`, `dictionary`, `version`, `os`,
+`focusMode`, and `quickSearchActive`.
 
 ### App controls (requires `app:control`)
 
@@ -356,12 +367,19 @@ Allowed stores: `activePage`, `activeShow`, `activeProject`, `activeEdit`, `acti
 - `api.app.openSettings(tab?)`
 - `api.app.quickSearch()`
 - `api.app.setTheme(themeId)`
-- `api.app.toggleOutput()`
+- `api.app.toggleOutput(outputId?)` — toggles the active outputs, or one specific output
+- `api.app.setOutputScreen(outputId, screenId | null)` — assigns an output to a display or
+  clears the screen assignment
+- `api.app.nextSlide()` / `api.app.previousSlide()` — advance or rewind the active output
+- `api.app.startShow(showId)` — starts a show by id
+- `api.app.clearSlide()` / `api.app.clearAll()` — clear the active output
 
 ### Actions (requires `actions:run`)
 
 - `api.actions.run(actionId)` — run an existing FreeShow custom action by id
 - `api.actions.runByName(name)` — run by closest matching name
+- `api.actions.trigger(id, data?)` — run a built-in action by id (for example `next_slide`,
+  `start_show`, `id_start_timer`, `clear_all`). Data shape depends on the action.
 
 ### Commands (requires `commands`)
 
@@ -371,7 +389,9 @@ Allowed stores: `activePage`, `activeShow`, `activeProject`, `activeEdit`, `acti
 - `api.commands.list()` — `[{ id, title, extensionId }]`
 
 Commands are shared between enabled extensions and are removed automatically when their
-owner is disabled or uninstalled.
+owner is disabled or uninstalled. Registered commands are also available as extension
+entries in the Actions picker, so they can be attached to keyboard shortcuts, slide
+actions, MIDI, and other triggers.
 
 ### Settings (requires `settings`)
 
