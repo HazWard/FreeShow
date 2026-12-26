@@ -27,6 +27,10 @@
 
     $: l = { ...defaultExtensionLayout, ...(extension.layout || {}) }
     $: nav = l.navigation
+    $: modeId = $special.extensionSettings?.[extension.id]?.mode || extension.defaultMode || (extension.modes ? Object.keys(extension.modes)[0] : "")
+    $: selectedMode = modeId ? extension.modes?.[modeId] : undefined
+    $: activeTheme = selectedMode?.theme || extension.theme
+    $: activeCss = selectedMode?.css || extension.css || ""
     $: styleVars = `--ext-rail-width: ${l.railWidth}px; --ext-library-width: ${l.libraryWidth}px; --ext-inspector-width: ${l.inspectorWidth}px; --ext-header-height: ${l.headerHeight}px; --ext-panel-radius: ${l.panelRadius}px; --ext-gap: ${l.gap}px; --ext-padding: ${l.padding}px;`
 
     $: page = $activePage
@@ -87,7 +91,7 @@
         }
         style.textContent = css || ""
     }
-    $: updateCss(extension.css || "")
+    $: updateCss(activeCss)
 
     // --- extension theme ---
     let previousTheme: { [key: string]: string } = {}
@@ -119,7 +123,7 @@
             document.documentElement.style.setProperty(prop, value)
         })
     }
-    $: applyTheme(extension.theme)
+    $: applyTheme(activeTheme)
 
     onDestroy(() => {
         restoreTheme()
@@ -127,7 +131,7 @@
     })
 </script>
 
-<div class="ui-extension-root" class:nav-left={nav === "left"} class:nav-top={nav === "top"} class:no-nav={nav === "none"} class:flat={!l.cardStyle} class:focus={$focusMode} style={styleVars} data-extension={extension.id}>
+<div class="ui-extension-root" class:nav-left={nav === "left"} class:nav-top={nav === "top"} class:no-nav={nav === "none"} class:flat={!l.cardStyle} class:focus={$focusMode} style={styleVars} data-extension={extension.id} data-mode={modeId || ""}>
     {#if nav === "left" && !$focusMode}
         <aside class="rail">
             <div class="brand">F</div>

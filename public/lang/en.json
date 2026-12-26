@@ -1438,6 +1438,7 @@
         "default_interface": "Default",
         "install_extension": "Install extension",
         "permissions": "Permissions",
+        "mode": "Mode",
         "extensions": "Extensions",
         "interface_extensions": "Interface extensions",
         "feature_extensions": "Features",

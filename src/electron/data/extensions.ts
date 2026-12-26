@@ -1,7 +1,7 @@
 import fs from "fs"
 import path from "path"
 import { uid } from "uid"
-import type { ExtensionBundle, ExtensionGroup, ExtensionManifest, ExtensionPermission, ExtensionSettingField } from "../../types/Extensions"
+import type { ExtensionBundle, ExtensionGroup, ExtensionInterfaceMode, ExtensionManifest, ExtensionPermission, ExtensionSettingField } from "../../types/Extensions"
 import { EXTENSION_PERMISSIONS } from "../../types/Extensions"
 import type { Themes } from "../../types/Settings"
 import { ToMain } from "../../types/IPC/ToMain"
@@ -112,10 +112,31 @@ export function normalizeManifest(raw: any): ExtensionManifest {
         if (iface.layout !== undefined && !isObject(iface.layout)) throw new Error("interface.layout must be an object")
         if (iface.theme !== undefined && typeof iface.theme !== "string" && !isObject(iface.theme)) throw new Error("interface.theme must be a path or object")
         if (iface.styles !== undefined && !Array.isArray(iface.styles)) throw new Error("interface.styles must be an array of file paths")
+
+        let modes: { [key: string]: ExtensionInterfaceMode } | undefined
+        if (iface.modes !== undefined) {
+            if (!isObject(iface.modes)) throw new Error("interface.modes must be an object")
+            modes = {}
+            Object.entries(iface.modes).forEach(([id, mode]: [string, any]) => {
+                if (!isObject(mode)) throw new Error(`interface.modes.${id} must be an object`)
+                if (mode.theme !== undefined && typeof mode.theme !== "string" && !isObject(mode.theme)) throw new Error(`interface.modes.${id}.theme must be a path or object`)
+                if (mode.styles !== undefined && !Array.isArray(mode.styles)) throw new Error(`interface.modes.${id}.styles must be an array`)
+                modes![id] = {
+                    name: typeof mode.name === "string" ? mode.name : id,
+                    theme: mode.theme,
+                    styles: Array.isArray(mode.styles) ? mode.styles.filter((a: any) => typeof a === "string") : undefined
+                }
+            })
+            if (!Object.keys(modes).length) throw new Error("interface.modes must have at least one mode")
+        }
+        if (iface.defaultMode !== undefined && (typeof iface.defaultMode !== "string" || (modes && !modes[iface.defaultMode]))) throw new Error("interface.defaultMode must be a defined mode id")
+
         manifest.interface = {
             layout: iface.layout,
             theme: iface.theme,
-            styles: Array.isArray(iface.styles) ? iface.styles.filter((a: any) => typeof a === "string") : undefined
+            styles: Array.isArray(iface.styles) ? iface.styles.filter((a: any) => typeof a === "string") : undefined,
+            defaultMode: typeof iface.defaultMode === "string" ? iface.defaultMode : undefined,
+            modes
         }
     } else {
         const feature = isObject(source.feature) ? source.feature : {}
@@ -155,6 +176,10 @@ function assertReferencedFiles(manifest: ExtensionManifest, folder: string) {
     if (manifest.group === "interface") {
         for (const style of manifest.interface?.styles || []) check(style, "interface.styles")
         if (typeof manifest.interface?.theme === "string") check(manifest.interface.theme, "interface.theme")
+        for (const [id, mode] of Object.entries(manifest.interface?.modes || {})) {
+            for (const style of mode.styles || []) check(style, `interface.modes.${id}.styles`)
+            if (typeof mode.theme === "string") check(mode.theme, `interface.modes.${id}.theme`)
+        }
     } else {
         if (manifest.feature?.main) check(manifest.feature.main, "feature.main")
         for (const style of manifest.feature?.styles || []) check(style, "feature.styles")
@@ -271,6 +296,27 @@ export function readExtensionBundle(installId: string, manifest: ExtensionManife
 
     const bundle: ExtensionBundle = { id: installId, installId, manifest }
 
+    const readTheme = (theme: string | Themes | undefined): Themes | undefined => {
+        if (!theme) return undefined
+        if (typeof theme !== "string") return theme as Themes
+        const themePath = resolveExtensionPath(folder, theme)
+        if (!themePath) return undefined
+        try {
+            return JSON.parse(fs.readFileSync(themePath, "utf8")) as Themes
+        } catch {
+            throw new Error("Interface theme is not valid JSON")
+        }
+    }
+
+    const readStyles = (styles: string[] | undefined): string =>
+        (styles || [])
+            .map((stylePath) => {
+                const resolved = resolveExtensionPath(folder, stylePath)
+                return resolved ? fs.readFileSync(resolved, "utf8") : ""
+            })
+            .filter(Boolean)
+            .join("\n")
+
     if (manifest.group === "feature") {
         const mainPath = resolveExtensionPath(folder, manifest.feature?.main)
         if (mainPath) bundle.script = fs.readFileSync(mainPath, "utf8")
@@ -283,26 +329,25 @@ export function readExtensionBundle(installId: string, manifest: ExtensionManife
             .filter(Boolean)
             .join("\n")
     } else {
-        bundle.css = (manifest.interface?.styles || [])
-            .map((stylePath) => {
-                const resolved = resolveExtensionPath(folder, stylePath)
-                return resolved ? fs.readFileSync(resolved, "utf8") : ""
-            })
-            .filter(Boolean)
-            .join("\n")
-
-        const theme = manifest.interface?.theme
-        if (typeof theme === "string") {
-            const themePath = resolveExtensionPath(folder, theme)
-            if (themePath) {
-                try {
-                    bundle.theme = JSON.parse(fs.readFileSync(themePath, "utf8")) as Themes
-                } catch {
-                    throw new Error("Interface theme is not valid JSON")
+        if (manifest.interface?.modes) {
+            bundle.modes = {}
+            Object.entries(manifest.interface.modes).forEach(([id, mode]) => {
+                bundle.modes![id] = {
+                    name: mode.name || id,
+                    theme: readTheme(mode.theme),
+                    css: readStyles(mode.styles)
                 }
-            }
-        } else if (theme) {
-            bundle.theme = theme as Themes
+            })
+        }
+
+        bundle.css = readStyles(manifest.interface?.styles)
+        bundle.theme = readTheme(manifest.interface?.theme)
+
+        const defaultModeId = manifest.interface?.defaultMode || Object.keys(manifest.interface?.modes || {})[0]
+        const defaultMode = defaultModeId ? bundle.modes?.[defaultModeId] : undefined
+        if (defaultMode) {
+            bundle.theme = defaultMode.theme || bundle.theme
+            bundle.css = defaultMode.css || bundle.css
         }
     }
 

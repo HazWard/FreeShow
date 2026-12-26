@@ -107,6 +107,33 @@ describe("extension bundles and uninstall", () => {
         expect(bundle.theme?.name).toBe("Test Theme")
     })
 
+    it("reads interface modes and their themes", () => {
+        const folder = path.join(state.root, "modes-ext")
+        fs.mkdirSync(path.join(folder, "styles"), { recursive: true })
+        fs.writeFileSync(path.join(folder, "theme-light.json"), JSON.stringify({ name: "Light Theme", colors: { primary: "#ffffff" } }))
+        fs.writeFileSync(path.join(folder, "theme-dark.json"), JSON.stringify({ name: "Dark Theme", colors: { primary: "#000000" } }))
+        fs.writeFileSync(path.join(folder, "styles/main.css"), ".ui-extension-root{}")
+
+        const manifest = normalizeManifest({
+            name: "Modes Extension",
+            group: "interface",
+            interface: {
+                defaultMode: "light",
+                modes: {
+                    light: { name: "Light", theme: "theme-light.json" },
+                    dark: { name: "Dark", theme: "theme-dark.json" }
+                },
+                styles: ["styles/main.css"]
+            }
+        })
+
+        const bundle = readExtensionBundle("modes-ext", manifest)
+        expect(bundle.modes?.light?.theme?.name).toBe("Light Theme")
+        expect(bundle.modes?.dark?.theme?.name).toBe("Dark Theme")
+        expect(bundle.theme?.name).toBe("Light Theme")
+        expect(bundle.css).toContain(".ui-extension-root")
+    })
+
     it("uninstalls an extension folder safely", () => {
         const folder = path.join(state.root, "safe-ext")
         fs.mkdirSync(folder, { recursive: true })

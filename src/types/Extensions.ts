@@ -42,6 +42,12 @@ export interface ExtensionLayoutConfig {
     cardStyle?: boolean
 }
 
+export interface ExtensionInterfaceMode {
+    name?: string
+    theme?: string | Themes
+    styles?: string[]
+}
+
 export interface ExtensionManifest {
     id?: string
     name: string
@@ -54,6 +60,8 @@ export interface ExtensionManifest {
         layout?: ExtensionLayoutConfig
         theme?: string | Themes
         styles?: string[]
+        defaultMode?: string
+        modes?: { [key: string]: ExtensionInterfaceMode }
     }
     feature?: {
         main?: string
@@ -77,4 +85,5 @@ export interface ExtensionBundle {
     script?: string
     css?: string
     theme?: Themes
+    modes?: { [key: string]: { name: string; theme?: Themes; css?: string } }
 }

@@ -19,6 +19,8 @@ export interface Extension {
     layout?: ExtensionLayoutConfig
     theme?: Themes
     css?: string
+    defaultMode?: string
+    modes?: { [key: string]: { name: string; theme?: Themes; css?: string } }
     script?: string
     permissions?: ExtensionPermission[]
     settings?: ExtensionSettingField[]
@@ -65,6 +67,8 @@ export function toExtension(record: InstalledExtension, bundle?: ExtensionBundle
         layout: manifest.interface?.layout,
         theme: bundle?.theme,
         css: bundle?.css,
+        defaultMode: manifest.interface?.defaultMode,
+        modes: bundle?.modes,
         script: bundle?.script,
         permissions: manifest.permissions || [],
         settings: manifest.settings
@@ -129,6 +133,11 @@ export function importExtensionBundles(bundles: ExtensionBundle[]) {
         valid.forEach((bundle) => {
             copy[bundle.id] = bundle
         })
+        return copy
+    })
+    extensionErrors.update((a) => {
+        const copy = { ...a }
+        valid.forEach((bundle) => delete copy[bundle.id])
         return copy
     })
     newToast("main.finished")

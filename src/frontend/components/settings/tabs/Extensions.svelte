@@ -27,6 +27,24 @@
         })
     }
 
+    function getModeValue(ext: InstalledExtension) {
+        const modes = ext.manifest.interface?.modes || {}
+        return $special.extensionSettings?.[ext.id]?.mode || ext.manifest.interface?.defaultMode || Object.keys(modes)[0] || ""
+    }
+
+    function getModeOptions(ext: InstalledExtension) {
+        return Object.entries(ext.manifest.interface?.modes || {}).map(([id, mode]) => ({ value: id, label: mode.name || id }))
+    }
+
+    function setMode(id: string, mode: string) {
+        special.update((a) => {
+            if (!a.extensionSettings) a.extensionSettings = {}
+            if (!a.extensionSettings[id]) a.extensionSettings[id] = {}
+            a.extensionSettings[id].mode = mode
+            return a
+        })
+    }
+
     function setEnabled(id: string, enabled: boolean) {
         special.update((a) => {
             a.enabledExtensions = { ...(a.enabledExtensions || {}), [id]: enabled }
@@ -102,6 +120,9 @@
                         </MaterialButton>
                     </div>
                     {#if ext.manifest.description}<p class="description">{ext.manifest.description}</p>{/if}
+                    {#if Object.keys(ext.manifest.interface?.modes || {}).length > 1}
+                        <MaterialDropdown label="settings.mode" value={getModeValue(ext)} options={getModeOptions(ext)} on:change={(e) => setMode(ext.id, e.detail)} />
+                    {/if}
                     {#if ext.manifest.permissions?.length}<p class="permissions"><T id="settings.permissions" />: {ext.manifest.permissions.join(", ")}</p>{/if}
                     {#if $extensionErrors[ext.id]}<p class="error">{$extensionErrors[ext.id]}</p>{/if}
                     {#if ext.manifest.settings?.length}

@@ -87,6 +87,27 @@ inline theme object. `interface.styles` are CSS files injected while the interfa
 extension is active. Scope custom CSS under `.ui-extension-root` or
 `[data-extension="<id>"]`.
 
+### Interface modes
+
+Interface extensions can declare multiple modes (for example light and dark) with their
+own theme and optional styles:
+
+```json
+"interface": {
+    "defaultMode": "light",
+    "modes": {
+        "light": { "name": "Light", "theme": "theme-light.json" },
+        "dark": { "name": "Dark", "theme": "theme-dark.json" }
+    },
+    "styles": ["styles/main.css"]
+}
+```
+
+When multiple modes are present, FreeShow shows a **Mode** selector for the extension in
+**Settings → Extensions**. The active mode is stored in `extensionSettings[extId].mode`.
+Common `interface.styles` are used for all modes; a mode may override them with its own
+`styles` array.
+
 ### Settings schema
 
 Extensions can declare a configuration form rendered in **Settings → Extensions**.
