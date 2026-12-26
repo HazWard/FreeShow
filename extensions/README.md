@@ -187,3 +187,4 @@ FreeShow renderer against the API above.
 
 - `extensions/hello.fsextension` — feature extension with settings, a command, events,
   and a toast.
+- `extensions/paper-studio.fsextension` — top-navigation interface with light and dark modes in a neutral, ProPresenter-inspired palette.
