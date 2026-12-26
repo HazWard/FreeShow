@@ -22,6 +22,7 @@ import type { Overlays, Show, Shows, Templates, TrimmedShows } from "../Show"
 import type { ServerData } from "../Socket"
 import type { StageLayouts } from "../Stage"
 import type { Event } from "./../Calendar"
+import type { ExtensionBundle, ExtensionManifest } from "../Extensions"
 import type { History } from "./../History"
 import type { SaveData, SaveListSyncedSettings } from "./../Save"
 
@@ -207,7 +208,9 @@ export enum Main {
     AI_GET_STATUS = "AI_GET_STATUS",
     AI_SETUP = "AI_SETUP",
     AI_SET_KEY = "AI_SET_KEY",
-    AI_LLM_COMPLETE = "AI_LLM_COMPLETE"
+    AI_LLM_COMPLETE = "AI_LLM_COMPLETE",
+    EXTENSION_READ = "EXTENSION_READ",
+    EXTENSION_UNINSTALL = "EXTENSION_UNINSTALL"
 }
 
 export interface MainSendPayloads {
@@ -331,6 +334,8 @@ export interface MainSendPayloads {
     [Main.AI_SETUP]: AiSetupOptions
     [Main.AI_SET_KEY]: { providerId: AIProviderId; key: string }
     [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
+    [Main.EXTENSION_READ]: { installId: string; manifest: ExtensionManifest }
+    [Main.EXTENSION_UNINSTALL]: { installId: string }
 }
 
 export interface MainReturnPayloads {
@@ -449,6 +454,8 @@ export interface MainReturnPayloads {
     [Main.AI_SETUP]: Promise<boolean>
     [Main.AI_SET_KEY]: Promise<boolean>
     [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
+    [Main.EXTENSION_READ]: ExtensionBundle | null
+    [Main.EXTENSION_UNINSTALL]: boolean
 }
 
 ///////////

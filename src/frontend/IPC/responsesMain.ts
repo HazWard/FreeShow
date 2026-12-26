@@ -100,6 +100,7 @@ import { confirmCustom } from "../utils/popup"
 import { getProviderItemLink, hashProviderProjectItem, hashProviderShow, mergeProviderProjectItems, setProviderItemLink, syncProviderItemLinks } from "../utils/providerItemLinks"
 import { initializeClosing, saveComplete } from "../utils/save"
 import { invalidateSearchIndex } from "../utils/searchFast"
+import { importExtensionBundles } from "../utils/extensions"
 import { updateSettings, updateSyncedSettings, updateThemeValues } from "../utils/updateSettings"
 import type { MainReturnPayloads } from "./../../types/IPC/Main"
 import { Main } from "./../../types/IPC/Main"
@@ -665,6 +666,7 @@ export const mainResponses: MainResponses = {
             freeshow_template: () => importTemplate(data),
             freeshow_overlay: () => importOverlay(data),
             freeshow_theme: () => importSpecific(data, themes),
+            freeshow_extension: () => importExtensionBundles(data as any),
             freeshow_action: () => importAction(data),
             freeshow_stage: () => importStage(data),
             // Text

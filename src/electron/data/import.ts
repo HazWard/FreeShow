@@ -10,6 +10,7 @@ import { sendToMain } from "../IPC/main"
 import { pptToShow } from "../output/ppt/pptToShow"
 import { asyncPool, doesPathExist, getDataFolderPath, getExtension, readFileAsync, readFileBufferAsync, toUnix } from "../utils/files"
 import { detectFileType } from "./bibleDetecter"
+import { importExtensionFiles } from "./extensions"
 import { filePathHashCode } from "./thumbnails"
 import { decompressZip, decompressZipStream, isZip } from "./zip"
 
@@ -115,6 +116,10 @@ export async function importShow(id: string, files: string[] | null) {
     }
     if (id === "freeshow_overlay") {
         await importOverlay(files)
+        return
+    }
+    if (id === "freeshow_extension") {
+        await importExtensionFiles(files)
         return
     }
 

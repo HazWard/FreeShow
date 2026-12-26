@@ -23,6 +23,7 @@ import { canSync, getSyncTeams, hasTeamData, markAsNewSync, restoreCloudBackup, 
 import { ChurchAppsChat } from "../contentProviders/churchApps/ChurchAppsChat"
 import { ContentProviderRegistry } from "../contentProviders/ContentProviderRegistry"
 import { deleteBackup, getBackups, restoreFiles } from "../data/backup"
+import { readExtensionBundle, uninstallExtension } from "../data/extensions"
 import { getLocalIPs } from "../data/bonjour"
 import { checkIfMediaDownloaded, downloadLessonsMedia, downloadMedia } from "../data/downloadMedia"
 import { save } from "../data/save"
@@ -307,7 +308,16 @@ export const mainResponses: MainResponses = {
     [Main.AI_GET_STATUS]: (data) => aiGetModelStatus(data),
     [Main.AI_SETUP]: (data) => aiHandleLocalSetup(data),
     [Main.AI_SET_KEY]: (data) => setAiKey(data),
-    [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data)
+    [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data),
+    [Main.EXTENSION_READ]: (data) => {
+        try {
+            return readExtensionBundle(data.installId, data.manifest)
+        } catch (err) {
+            console.error("Could not read extension bundle:", err)
+            return null
+        }
+    },
+    [Main.EXTENSION_UNINSTALL]: (data) => uninstallExtension(data.installId)
 }
 
 /// ///////

@@ -1,5 +1,7 @@
 <script lang="ts">
     import MainLayout from "./MainLayout.svelte"
+    import ExtensionLayout from "./ExtensionLayout.svelte"
+    import ExtensionHost from "./ExtensionHost.svelte"
     import MainOutput from "./MainOutput.svelte"
     import MediaSource from "./components/output/layers/MediaSource.svelte"
     import ContextMenu from "./components/context/ContextMenu.svelte"
@@ -19,8 +21,9 @@
     import TooltipManager from "./components/main/TooltipManager.svelte"
     import QuickSearch from "./components/quicksearch/QuickSearch.svelte"
     import Center from "./components/system/Center.svelte"
-    import { activeProfile, activeTimers, closeAd, currentWindow, disabledServers, events, language, loaded, localeDirection, os, outputDisplay, outputs, profiles, theme, themes, timers } from "./stores"
+    import { activeProfile, activeTimers, closeAd, currentWindow, disabledServers, events, language, loaded, localeDirection, os, outputDisplay, outputs, profiles, special, theme, themes, timers } from "./stores"
     import { focusArea, logerror, mainClick, toggleRemoteStream } from "./utils/common"
+    import { extensionBundles, toExtension } from "./utils/extensions"
     import { keydown } from "./utils/shortcuts"
     import { startup } from "./utils/startup"
 
@@ -54,6 +57,11 @@
     $: contrastColor = getContrast($themes[$theme]?.colors?.secondary || "")
     $: secondaryContrast = `--secondary-text: ${contrastColor === "#000000" ? "#131313" : "#f0f0ff"};`
     $: globalStyle = `${isWindows ? "height: calc(100% - 25px);" : ""}${secondaryContrast}${blending}`
+
+    $: extensionId = $special.uiExtension || ""
+    $: activeRecord = extensionId ? $special.extensions?.[extensionId] || null : null
+    $: activeBundle = extensionId ? $extensionBundles[extensionId] || null : null
+    $: activeExtension = activeRecord && activeBundle ? toExtension(activeRecord, activeBundle) : null
 
     let ready = false
     $: if ($loaded) hasLoaded()
@@ -92,7 +100,13 @@
             <Guide />
             <ProgressPanel />
 
-            <MainLayout />
+            <ExtensionHost />
+
+            {#if activeExtension}
+                <ExtensionLayout extension={activeExtension} />
+            {:else}
+                <MainLayout />
+            {/if}
 
             {#if ready && Object.keys($profiles).filter((a) => a !== "admin").length && $activeProfile === null}
                 <ProfileSelector />

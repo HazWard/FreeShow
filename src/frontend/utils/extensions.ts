@@ -1,0 +1,494 @@
+import { get, writable } from "svelte/store"
+import type { ExtensionBundle, ExtensionLayoutConfig, ExtensionManifest, ExtensionPermission, ExtensionSettingField, InstalledExtension } from "../../types/Extensions"
+import type { Themes } from "../../types/Settings"
+import { Main } from "../../types/IPC/Main"
+import { requestMain } from "../IPC/main"
+import { runActionId, runActionByName } from "../components/actions/actions"
+import { toggleOutputs } from "../components/helpers/output"
+import { newToast } from "./common"
+import { actions, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, activeTimers, categories, groups, loaded, outputDisplay, outputs, profiles, projects, quickSearchActive, settingsTab, shows, showsCache, special, theme as themeStore, themes as themesStore, timers } from "../stores"
+
+export interface Extension {
+    id: string
+    installId?: string
+    name: string
+    version?: string
+    author?: string
+    description?: string
+    group: "interface" | "feature"
+    layout?: ExtensionLayoutConfig
+    theme?: Themes
+    css?: string
+    script?: string
+    permissions?: ExtensionPermission[]
+    settings?: ExtensionSettingField[]
+    builtIn?: boolean
+}
+
+export interface ExtensionCommand {
+    id: string
+    title: string
+    run: (...args: any[]) => any
+}
+
+export const defaultExtensionLayout: Required<ExtensionLayoutConfig> = {
+    navigation: "left",
+    header: true,
+    library: true,
+    inspector: true,
+    drawer: true,
+    libraryWidth: 280,
+    inspectorWidth: 320,
+    railWidth: 74,
+    headerHeight: 64,
+    panelRadius: 14,
+    gap: 12,
+    padding: 12,
+    cardStyle: true
+}
+
+export const extensionBundles = writable<{ [key: string]: ExtensionBundle }>({})
+export const extensionErrors = writable<{ [key: string]: string }>({})
+
+const loadingBundles = new Set<string>()
+
+export function toExtension(record: InstalledExtension, bundle?: ExtensionBundle): Extension {
+    const manifest = record.manifest
+    return {
+        id: record.id,
+        installId: record.installId,
+        name: manifest.name,
+        version: manifest.version,
+        author: manifest.author,
+        description: manifest.description,
+        group: manifest.group,
+        layout: manifest.interface?.layout,
+        theme: bundle?.theme,
+        css: bundle?.css,
+        script: bundle?.script,
+        permissions: manifest.permissions || [],
+        settings: manifest.settings
+    }
+}
+
+export function getInstalledExtensions(specialValue: any = get(special)): { [key: string]: InstalledExtension } {
+    return specialValue?.extensions || {}
+}
+
+export async function loadExtensionBundle(record: InstalledExtension) {
+    if (!record?.installId || !record.manifest) return
+    if (loadingBundles.has(record.id)) return
+    loadingBundles.add(record.id)
+
+    try {
+        const bundle = await requestMain(Main.EXTENSION_READ, { installId: record.installId, manifest: record.manifest })
+        if (!bundle) throw new Error("Files could not be loaded")
+
+        extensionBundles.update((a) => ({ ...a, [record.id]: bundle }))
+        extensionErrors.update((a) => {
+            if (!(record.id in a)) return a
+            const copy = { ...a }
+            delete copy[record.id]
+            return copy
+        })
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        console.error(`Could not load extension ${record.manifest.name}:`, err)
+        extensionErrors.update((a) => ({ ...a, [record.id]: message }))
+    } finally {
+        loadingBundles.delete(record.id)
+    }
+}
+
+export function importExtensionBundles(bundles: ExtensionBundle[]) {
+    const valid = bundles.filter((a) => !!a?.manifest)
+    if (!valid.length) return
+
+    const current = get(special)
+    special.update((a) => {
+        a.extensions = { ...(a.extensions || {}) }
+        a.enabledExtensions = { ...(a.enabledExtensions || {}) }
+
+        valid.forEach((bundle) => {
+            const existing = current.extensions?.[bundle.id]
+            const existingEnabled = current.enabledExtensions?.[bundle.id]
+            const record: InstalledExtension = {
+                id: bundle.id,
+                installId: bundle.installId,
+                manifest: bundle.manifest
+            }
+            a.extensions[bundle.id] = record
+            a.enabledExtensions[bundle.id] = bundle.manifest.group === "feature" ? (existingEnabled !== undefined ? existingEnabled : false) : true
+            if (!existing && bundle.manifest.group === "interface" && !a.uiExtension) a.uiExtension = bundle.id
+        })
+        return a
+    })
+
+    extensionBundles.update((a) => {
+        const copy = { ...a }
+        valid.forEach((bundle) => {
+            copy[bundle.id] = bundle
+        })
+        return copy
+    })
+    newToast("main.finished")
+}
+
+// --- runtime ---
+
+const watchableStores: { [key: string]: any } = {
+    activePage,
+    activeShow,
+    activeProject,
+    activeEdit,
+    activeStage,
+    activeTimers,
+    outputDisplay,
+    outputs,
+    loaded,
+    theme: themeStore,
+    themes: themesStore,
+    activeProfile,
+    profiles,
+    shows,
+    showsCache,
+    projects,
+    special,
+    actions,
+    groups,
+    categories,
+    settingsTab,
+    timers,
+    quickSearchActive
+}
+
+const eventListeners = new Map<string, Set<(...args: any[]) => void>>()
+const extensionCommands = new Map<string, ExtensionCommand & { extensionId: string }>()
+const settingsListeners = new Map<string, Map<string, Set<(value: any) => void>>>()
+const lastSettingsValues = new Map<string, { [key: string]: any }>()
+let activeModules = new Map<string, { script: string; api: any; dispose: () => void }>()
+
+function getExtensionSettings(ext: Extension): { [key: string]: any } {
+    const defaults: { [key: string]: any } = {}
+    ;(ext.settings || []).forEach((field) => {
+        if (field.default !== undefined) defaults[field.key] = field.default
+    })
+    const values = get(special)?.extensionSettings?.[ext.id] || {}
+    return { ...defaults, ...values }
+}
+
+export function notifyExtensionSettings(allSettings: any) {
+    settingsListeners.forEach((keyListeners, extId) => {
+        const values = allSettings?.[extId] || {}
+        const previous = lastSettingsValues.get(extId) || {}
+
+        keyListeners.forEach((handlers, key) => {
+            if (previous[key] === values[key]) return
+            handlers.forEach((handler) => {
+                try {
+                    handler(values[key])
+                } catch (err) {
+                    console.error(`Extension setting listener failed (${extId}.${key}):`, err)
+                }
+            })
+        })
+        lastSettingsValues.set(extId, { ...values })
+    })
+}
+
+export function emitExtensionEvent(event: string, data?: any) {
+    eventListeners.get(event)?.forEach((handler) => {
+        try {
+            handler(data)
+        } catch (err) {
+            console.error(`Extension event handler failed (${event}):`, err)
+        }
+    })
+}
+
+export async function uninstallExtension(id: string) {
+    const record = get(special)?.extensions?.[id]
+    if (!record) return false
+
+    const removed = await requestMain(Main.EXTENSION_UNINSTALL, { installId: record.installId })
+    if (!removed) return false
+
+    special.update((a) => {
+        if (a.extensions) delete a.extensions[id]
+        if (a.enabledExtensions) delete a.enabledExtensions[id]
+        if (a.extensionSettings) delete a.extensionSettings[id]
+        if (a.uiExtension === id) delete a.uiExtension
+        return a
+    })
+    extensionBundles.update((a) => {
+        const copy = { ...a }
+        delete copy[id]
+        return copy
+    })
+    extensionErrors.update((a) => {
+        const copy = { ...a }
+        delete copy[id]
+        return copy
+    })
+
+    return true
+}
+
+export function createExtensionApi(ext: Extension) {
+    const disposers: (() => void)[] = []
+    const permissions = new Set(ext.permissions || [])
+    const gate = <T extends (...args: any[]) => any>(permission: ExtensionPermission, fn: T): T => {
+        return ((...args: any[]) => {
+            if (!permissions.has(permission)) throw new Error(`Extension permission missing: ${permission}`)
+            return fn(...args)
+        }) as T
+    }
+    const setError = (message: string | null) => {
+        extensionErrors.update((a) => {
+            if (!message) {
+                if (!(ext.id in a)) return a
+                const copy = { ...a }
+                delete copy[ext.id]
+                return copy
+            }
+            return { ...a, [ext.id]: message }
+        })
+    }
+
+    const api = {
+        apiVersion: 1,
+        extension: { id: ext.id, name: ext.name, version: ext.version || "", author: ext.author || "" },
+
+        log: (...args: any[]) => console.log(`[extension:${ext.name}]`, ...args),
+        toast: (message: string) => newToast(message),
+
+        on: (event: string, handler: (...args: any[]) => void) => {
+            if (typeof handler !== "function") return () => {}
+            if (!eventListeners.has(event)) eventListeners.set(event, new Set())
+            eventListeners.get(event)!.add(handler)
+            const off = () => eventListeners.get(event)?.delete(handler)
+            disposers.push(off)
+            return off
+        },
+
+        emit: (event: string, data?: any) => emitExtensionEvent(event, data),
+
+        get: gate("state:read", (storeName: string) => {
+            const store = watchableStores[storeName]
+            return store ? get(store) : undefined
+        }),
+
+        watch: gate("state:read", (storeName: string, handler: (value: any) => void, immediate = true) => {
+            const store = watchableStores[storeName]
+            if (!store || typeof handler !== "function") return () => {}
+
+            let first = true
+            const unsubscribe = store.subscribe((value: any) => {
+                if (first) {
+                    first = false
+                    if (!immediate) return
+                }
+                try {
+                    handler(value)
+                } catch (err) {
+                    console.error(`Extension watcher failed (${storeName}):`, err)
+                }
+            })
+            disposers.push(unsubscribe)
+            return unsubscribe
+        }),
+
+        app: {
+            setPage: gate("app:control", (page: string) => activePage.set(page as any)),
+            openShow: gate("app:control", (showId: string) => activeShow.set({ id: showId, type: "show" })),
+            openProject: gate("app:control", (projectId: string | null) => activeProject.set(projectId)),
+            openSettings: gate("app:control", (tab?: string) => {
+                if (tab) settingsTab.set(tab as any)
+                activePage.set("settings")
+            }),
+            quickSearch: gate("app:control", () => quickSearchActive.set(true)),
+            setTheme: gate("app:control", (themeId: string) => themeStore.set(themeId)),
+            toggleOutput: gate("app:control", () => toggleOutputs(null)),
+            refresh: gate("state:read", () => get(loaded))
+        },
+
+        actions: {
+            run: gate("actions:run", (actionId: string) => runActionId(actionId, "extension")),
+            runByName: gate("actions:run", (name: string) => runActionByName(name, "extension"))
+        },
+
+        commands: {
+            register: gate("commands", (id: string, command: { title?: string; run: (...args: any[]) => any }) => {
+                if (!id || !command || typeof command.run !== "function") return
+                extensionCommands.set(id, { id, title: command.title || id, run: command.run, extensionId: ext.id })
+                disposers.push(() => {
+                    const current = extensionCommands.get(id)
+                    if (current?.extensionId === ext.id) extensionCommands.delete(id)
+                })
+            }),
+            unregister: gate("commands", (id: string) => {
+                const current = extensionCommands.get(id)
+                if (current?.extensionId === ext.id) extensionCommands.delete(id)
+            }),
+            run: gate("commands", (id: string, ...args: any[]) => extensionCommands.get(id)?.run(...args)),
+            list: gate("commands", () =>
+                [...extensionCommands.values()].map((a) => ({
+                    id: a.id,
+                    title: a.title,
+                    extensionId: a.extensionId
+                }))
+            )
+        },
+
+        settings: {
+            get: gate("settings", (key: string, fallback?: any) => {
+                const values = getExtensionSettings(ext)
+                return values[key] !== undefined ? values[key] : fallback
+            }),
+            set: gate("settings", (key: string, value: any) => {
+                special.update((a) => {
+                    if (!a.extensionSettings) a.extensionSettings = {}
+                    if (!a.extensionSettings[ext.id]) a.extensionSettings[ext.id] = {}
+                    a.extensionSettings[ext.id][key] = value
+                    return a
+                })
+            }),
+            onChange: gate("settings", (key: string, handler: (value: any) => void) => {
+                if (typeof handler !== "function") return () => {}
+                if (!settingsListeners.has(ext.id)) settingsListeners.set(ext.id, new Map())
+                const keyListeners = settingsListeners.get(ext.id)!
+                if (!keyListeners.has(key)) keyListeners.set(key, new Set())
+                keyListeners.get(key)!.add(handler)
+                lastSettingsValues.set(ext.id, { ...(get(special)?.extensionSettings?.[ext.id] || {}) })
+
+                const off = () => keyListeners.get(key)?.delete(handler)
+                disposers.push(off)
+                return off
+            })
+        },
+
+        ui: {
+            addStyle: gate("ui:style", (css: string) => {
+                if (typeof document === "undefined" || !css) return () => {}
+                const style = document.createElement("style")
+                style.dataset.extension = ext.id
+                style.textContent = css
+                document.head.appendChild(style)
+                const remove = () => style.remove()
+                disposers.push(remove)
+                return remove
+            })
+        },
+
+        _setError: setError
+    }
+
+    return {
+        api,
+        dispose: () => {
+            disposers
+                .splice(0)
+                .reverse()
+                .forEach((dispose) => {
+                    try {
+                        dispose()
+                    } catch (err) {
+                        console.error(`Extension cleanup failed (${ext.name}):`, err)
+                    }
+                })
+        }
+    }
+}
+
+export function activateExtension(ext: Extension) {
+    if (!ext.script || activeModules.has(ext.id)) return
+
+    const { api, dispose } = createExtensionApi(ext)
+    let scriptCleanup: null | (() => void) = null
+    let deactivated = false
+
+    let styleElement: HTMLStyleElement | null = null
+    if (ext.css && typeof document !== "undefined") {
+        styleElement = document.createElement("style")
+        styleElement.dataset.extension = ext.id
+        styleElement.textContent = ext.css
+        document.head.appendChild(styleElement)
+    }
+
+    try {
+        const fn = new Function("api", `return (async () => {\n${ext.script}\n})()`)
+        const result = fn(api)
+
+        Promise.resolve(result)
+            .then((cleanup) => {
+                if (typeof cleanup === "function") {
+                    scriptCleanup = cleanup
+                    if (deactivated) cleanup()
+                }
+            })
+            .catch((err) => {
+                console.error(`Extension failed (${ext.name}):`, err)
+                api._setError(err instanceof Error ? err.message : String(err))
+            })
+    } catch (err) {
+        console.error(`Extension failed to load (${ext.name}):`, err)
+        api._setError(err instanceof Error ? err.message : String(err))
+    }
+
+    const moduleEntry = {
+        script: ext.script,
+        api,
+        dispose: () => {
+            deactivated = true
+            try {
+                scriptCleanup?.()
+            } catch (err) {
+                console.error(`Extension cleanup failed (${ext.name}):`, err)
+            }
+            styleElement?.remove()
+            dispose()
+        }
+    }
+    activeModules.set(ext.id, moduleEntry)
+}
+
+export function deactivateExtension(id: string) {
+    const entry = activeModules.get(id)
+    if (!entry) return
+    entry.dispose()
+    activeModules.delete(id)
+}
+
+export function syncExtensionRuntime(extensions: { [key: string]: Extension } = {}, enabled: { [key: string]: boolean } = {}) {
+    const ids = Object.keys(extensions)
+
+    for (const id of [...activeModules.keys()]) {
+        const ext = extensions[id]
+        if (!ext || enabled[id] !== true || !ext.script) deactivateExtension(id)
+        else if (activeModules.get(id)?.script !== ext.script) deactivateExtension(id)
+    }
+
+    for (const id of ids) {
+        const ext = extensions[id]
+        if (ext.group !== "feature" || !ext.script || enabled[id] !== true) continue
+        if (!activeModules.has(id)) activateExtension(ext)
+    }
+}
+
+export function deactivateAllExtensions() {
+    for (const id of [...activeModules.keys()]) deactivateExtension(id)
+}
+
+export function setupExtensionEvents() {
+    const unsubscribers = [
+        activePage.subscribe((value) => emitExtensionEvent("page:changed", value)),
+        activeShow.subscribe((value) => emitExtensionEvent("show:changed", value)),
+        activeProject.subscribe((value) => emitExtensionEvent("project:changed", value)),
+        activeEdit.subscribe((value) => emitExtensionEvent("edit:changed", value)),
+        outputDisplay.subscribe((value) => emitExtensionEvent("output:toggled", value)),
+        themeStore.subscribe((value) => emitExtensionEvent("theme:changed", value)),
+        activeTimers.subscribe((value) => emitExtensionEvent("timers:changed", value))
+    ]
+
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe())
+}

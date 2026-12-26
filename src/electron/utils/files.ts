@@ -372,7 +372,8 @@ export const dataFolderNames = {
     recordings: "Recordings",
     audio: "Audio",
     userData: "Config",
-    cloud: "Cloud"
+    cloud: "Cloud",
+    extensions: "Extensions"
 }
 
 // Documents/FreeShow
