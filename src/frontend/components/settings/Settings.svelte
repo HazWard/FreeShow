@@ -8,6 +8,7 @@
     import AudioGeneral from "./tabs/AudioGeneral.svelte"
     import AudioRouting from "./tabs/AudioRouting.svelte"
     import Connection from "./tabs/Connection.svelte"
+    import Extensions from "./tabs/Extensions.svelte"
     import Files from "./tabs/Files.svelte"
     import FilesButtons from "./tabs/FilesButtons.svelte"
     import General from "./tabs/General.svelte"
@@ -102,6 +103,8 @@
             <SmartSettings />
         {:else if tabId === "other"}
             <Other />
+        {:else if tabId === "extensions"}
+            <Extensions />
         {/if}
     </div>
 
