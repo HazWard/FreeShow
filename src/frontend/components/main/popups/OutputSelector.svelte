@@ -58,6 +58,10 @@
         })
     })
 
+    function displayLabel(screen: any, index: number) {
+        return screen?.name || screen?.label || `${index + 1}`
+    }
+
     function internalFirst(a, b) {
         return b.internal - a.internal
     }
@@ -86,7 +90,7 @@
             {#each screens as screen, i}
                 <!-- WIP create output on screen on click if empty -->
                 <div class="screen noClick" style="opacity: 0.4;width: {screen.bounds.width}px;height: {screen.bounds.height}px;inset-inline-start: {screen.previewBounds.x}px;top: {screen.previewBounds.y}px;">
-                    {i + 1}
+                    {displayLabel(screen, i)}
                 </div>
             {/each}
 
