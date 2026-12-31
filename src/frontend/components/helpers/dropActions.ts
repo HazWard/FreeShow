@@ -12,7 +12,7 @@ import { actions, actionTags, activeDrawerTab, activeEdit, activePage, activePop
 import { newToast } from "../../utils/common"
 import { getAccess } from "../../utils/profile"
 import { audioExtensions, imageExtensions, mediaExtensions, presentationExtensions, videoExtensions } from "../../values/extensions"
-import { actionData } from "../actions/actionData"
+import { getAction } from "../actions/actionRegistry"
 import { addSlideAction, getActionTriggerId, isMatchingSlideAction } from "../actions/actions"
 import { getActiveScripturesContent, getReferenceText, getScriptureShow, getScriptureSlidesNew } from "../drawer/bible/scripture"
 import { getVimeoData, getYouTubeData, trimPlayerId } from "../drawer/player/playerHelper"
@@ -1216,7 +1216,7 @@ const slideDrop = {
             }
 
             const triggerId = getActionTriggerId(action.triggers[0])
-            const data = actionData[triggerId]
+            const data = getAction(triggerId)
             if (!data) return
 
             // replace if existing & and only one or value is the same
@@ -1248,7 +1248,7 @@ function createSlideAction(triggerId: string, slideIndex: number, data: any, rem
     const slideActions: any[] = actions.slideActions || []
 
     // Check if this action type can have multiple instances
-    const actionDataConfig = actionData[triggerId]
+    const actionDataConfig = getAction(triggerId)
     const canAddMultiple = actionDataConfig?.canAddMultiple
 
     if (removeExisting || !canAddMultiple) {

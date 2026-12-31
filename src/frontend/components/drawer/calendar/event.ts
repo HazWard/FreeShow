@@ -3,7 +3,7 @@ import { uid } from "uid"
 import type { Event } from "../../../../types/Calendar"
 import { events } from "../../../stores"
 import { translateText } from "../../../utils/language"
-import { actionData } from "../../actions/actionData"
+import { getAction } from "../../actions/actionRegistry"
 import { clone } from "../../helpers/array"
 import { history } from "../../helpers/history"
 
@@ -198,7 +198,7 @@ export function updateEventData(editEvent: any, stored: any, { type, action }: a
 
 // action
 export function getActionEventData(event: any, action: any) {
-    const actionName = translateText(actionData[action.id]?.name)
+    const actionName = translateText(getAction(action.id)?.name || "")
 
     event.action = action
     event.name = actionName

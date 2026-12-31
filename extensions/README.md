@@ -388,10 +388,10 @@ Allowed stores: `activePage`, `activeShow`, `activeProject`, `activeEdit`, `acti
 - `api.commands.run(id, ...args)`
 - `api.commands.list()` — `[{ id, title, extensionId }]`
 
-Commands are shared between enabled extensions and are removed automatically when their
-owner is disabled or uninstalled. Registered commands are also available as extension
-entries in the Actions picker, so they can be attached to keyboard shortcuts, slide
-actions, MIDI, and other triggers.
+Commands are registered in FreeShow's shared action registry, so they appear as regular
+actions in the Actions picker and can be attached to keyboard shortcuts, slide actions,
+MIDI, and other triggers. They are shared between enabled extensions and are removed
+automatically when their owner is disabled or uninstalled.
 
 ### Settings (requires `settings`)
 

@@ -29,6 +29,7 @@ import { fadePause, skipNext, skipPrev, spotifyPause, spotifyPlay } from "../out
 import { formatText } from "../show/formatTextEditor"
 import { getPlainEditorText } from "../show/getTextEditor"
 import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
+import { registerBuiltinActions } from "./actionRegistry"
 import { runActionByName, runActionId, toggleAction } from "./actions"
 import { getActions, getCategories, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
 import {
@@ -452,6 +453,8 @@ export const API_ACTIONS = {
 }
 
 /// RECEIVER / SENDER ///
+
+registerBuiltinActions(API_ACTIONS)
 
 export async function triggerAction(data: API) {
     // Open Sound Control format

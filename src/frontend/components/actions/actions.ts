@@ -5,16 +5,15 @@ import { actionHistory, actions, audioPlaylists, audioRouting, audioStreams, out
 import { newToast, wait } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { getShowBPM } from "../drawer/audio/metronome"
-import { getExtensionCommandByActionId } from "../../utils/extensionCommands"
 import { getDynamicValue, isConditionMet } from "../edit/scripts/itemHelpers"
 import { clone, keysToID } from "../helpers/array"
 import { history } from "../helpers/history"
 import { getFirstActiveOutput } from "../helpers/output"
 import { getLayoutRef } from "../helpers/show"
 import { _show } from "../helpers/shows"
-import { actionData } from "./actionData"
+import "./api"
+import { getAction } from "./actionRegistry"
 import type { API_toggle } from "./api"
-import { API_ACTIONS } from "./api"
 import { sortByClosestMatch } from "./apiHelper"
 import { convertOldMidiToNewAction } from "./midi"
 
@@ -115,8 +114,8 @@ export async function runAction(action, { midiIndex = -1, slideIndex = -1, outpu
             return
         }
 
-        const extensionCommand = getExtensionCommandByActionId(actionId)
-        if (!API_ACTIONS[actionId] && !extensionCommand) {
+        const registeredAction = getAction(actionId)
+        if (!registeredAction?.run) {
             console.error("Missing API for trigger")
             return
         }
@@ -139,8 +138,7 @@ export async function runAction(action, { midiIndex = -1, slideIndex = -1, outpu
             await wait(10)
         }
 
-        if (extensionCommand) await extensionCommand.run(triggerData)
-        else await API_ACTIONS[actionId](triggerData, { source })
+        await registeredAction.run(triggerData, { source })
 
         // add to history
         actionHistory.update((a) => {
@@ -246,7 +244,7 @@ export function addSlideAction(slideIndex: number, actionId: string, actionValue
     const action = { id, triggers: [actionId], actionValues }
 
     // Check if this action type can have multiple instances
-    const data = actionData[actionId]
+    const data = getAction(actionId)
     const canAddMultiple = data?.canAddMultiple || allowMultiple
 
     const existingIndex = slideActions.slideActions.findIndex((a) => isMatchingSlideAction(a, actionId, actionValues, canAddMultiple))
@@ -265,7 +263,7 @@ export function getActionIcon(id: string) {
     if (actionTriggers.length > 1) return "actions"
 
     const trigger = getActionTriggerId(actionTriggers[0])
-    return actionData[trigger]?.icon || "actions"
+    return getAction(trigger)?.icon || "actions"
 }
 
 export function getActionTriggerId(id: string) {

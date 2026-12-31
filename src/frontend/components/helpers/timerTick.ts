@@ -5,7 +5,7 @@ import { activeTimers, dictionary, events, nextActionEventPaused, nextActionEven
 import { isMainWindow, newToast } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { send } from "../../utils/request"
-import { actionData } from "../actions/actionData"
+import { getAction } from "../actions/actionRegistry"
 import { customActionActivation, runAction } from "../actions/actions"
 import { sortByClosestMatch } from "../actions/apiHelper"
 import { getCurrentTimerValue, getTimerDynamicValue, playPauseGlobal } from "../drawer/timers/timers"
@@ -187,7 +187,7 @@ export function startEventTimer() {
             if (get(nextActionEventPaused)) return
 
             const actionId = event.action.id
-            const actionName = translateText(actionData[actionId]?.name)
+            const actionName = translateText(getAction(actionId)?.name || "")
 
             const timeLeft: number = eventTime.getTime() - currentTime.getTime()
             if (i === 0) nextActionEventStart.set({ name: actionName, timeLeft })

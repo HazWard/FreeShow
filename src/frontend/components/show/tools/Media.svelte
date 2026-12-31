@@ -8,7 +8,7 @@
     import { activePopup, activeShow, alertMessage, media, outLocked, outputs, overlays, playingAudio, showsCache, styles } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
-    import { actionData } from "../../actions/actionData"
+    import { getActionMetadata } from "../../actions/actionRegistry"
     import { getActionName, getActionTriggerId, runAction } from "../../actions/actions"
     import MediaLoader from "../../drawer/media/MediaLoader.svelte"
     import Icon from "../../helpers/Icon.svelte"
@@ -349,9 +349,9 @@
             <h5><T id="tabs.actions" /></h5>
             {#each actions as action}
                 {@const actionId = getActionTriggerId(action.triggers?.[0])}
-                {@const customData = actionData[actionId] || {}}
+                {@const customData = getActionMetadata(actionId)}
                 {@const actionValue = action?.actionValues?.[actionId] || action?.actionValues?.[action.triggers?.[0]] || {}}
-                {@const customName = getActionName(actionId, actionValue) || (action.name !== translateText(customData.name) ? action.name : "")}
+                {@const customName = getActionName(actionId, actionValue) || (action.name !== translateText(customData.name || "") ? action.name : "")}
 
                 <SelectElem id="action" data={action} draggable>
                     <!-- class="context #action" -->

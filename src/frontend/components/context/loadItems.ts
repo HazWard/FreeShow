@@ -4,7 +4,7 @@ import { actions, actionTags, activeActionTagFilter, activeEdit, activeMediaTagF
 import { translateText } from "../../utils/language"
 import { isGroupHidden } from "../../utils/profile"
 import { drawerTabs } from "../../values/tabs"
-import { actionData } from "../actions/actionData"
+import { getActionMetadata } from "../actions/actionRegistry"
 import { getActionName, getActionTriggerId } from "../actions/actions"
 import { getEditItems, getEditSlide } from "../edit/scripts/itemHelpers"
 import { getSlideText } from "../edit/scripts/textStyle"
@@ -314,12 +314,12 @@ const loadActions = {
             const actionItems = sortByName(
                 slideActions.map((action) => {
                     const triggerId = getActionTriggerId(action.triggers?.[0])
-                    const customData = actionData[triggerId] || {}
+                    const customData = getActionMetadata(triggerId)
                     const actionValue = action?.actionValues?.[triggerId] || action?.actionValues?.[action.triggers?.[0]] || {}
-                    const customName = getActionName(triggerId, actionValue) || (action.name !== translateText(customData.name) ? action.name : "")
+                    const customName = getActionName(triggerId, actionValue) || (action.name !== translateText(customData.name || "") ? action.name : "")
 
-                    const label = translateText(actionData[triggerId]?.name || "") + (customName ? ` (${customName})` : "")
-                    const icon = actionData[triggerId]?.icon || "actions"
+                    const label = translateText(customData.name || "") + (customName ? ` (${customName})` : "")
+                    const icon = customData.icon || "actions"
 
                     return { id: action.id || triggerId, label, translate: false, icon, type: "action" }
                 }),

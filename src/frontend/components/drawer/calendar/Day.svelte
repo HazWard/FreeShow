@@ -1,7 +1,7 @@
 <script lang="ts">
     import { activeDays, activePopup, calendars, eventEdit, events, special } from "../../../stores"
     import { triggerClickOnEnterSpace } from "../../../utils/clickable"
-    import { actionData } from "../../actions/actionData"
+    import { getAction } from "../../actions/actionRegistry"
     import { getActionName } from "../../actions/actions"
     import { sortByTime } from "../../helpers/array"
     import Icon from "../../helpers/Icon.svelte"
@@ -35,7 +35,7 @@
 
     function getEventIcon(type: string, { actionId }) {
         if (type === "event") return "calendar"
-        if (type === "action") return actionData[actionId]?.icon || "actions"
+        if (type === "action") return getAction(actionId)?.icon || "actions"
         return type
     }
 </script>

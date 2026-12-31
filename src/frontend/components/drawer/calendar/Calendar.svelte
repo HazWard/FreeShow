@@ -1,6 +1,6 @@
 <script lang="ts">
     import { activeDays, activePopup, calendars, eventEdit, events, labelsDisabled, popupData, special } from "../../../stores"
-    import { actionData } from "../../actions/actionData"
+    import { getAction } from "../../actions/actionRegistry"
     import { removeDuplicates, sortByTime } from "../../helpers/array"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
@@ -194,7 +194,7 @@
 
     function getEventIcon(type: string, { actionId }) {
         if (type === "event") return "calendar"
-        if (type === "action") return actionData[actionId]?.icon || "actions"
+        if (type === "action") return getAction(actionId)?.icon || "actions"
         return type
     }
 

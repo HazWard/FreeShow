@@ -2,7 +2,7 @@ import { get } from "svelte/store"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { ExtensionBundle } from "../../types/Extensions"
 import { special } from "../stores"
-import { extensionCommandsStore } from "./extensionCommands"
+import { getAction, listActions } from "../components/actions/actionRegistry"
 import { createExtensionApi, extensionBundles, importExtensionBundles, notifyExtensionSettings, syncExtensionRuntime, toExtension, uninstallExtension } from "./extensions"
 
 vi.mock("../IPC/main", () => ({ requestMain: vi.fn(async () => true) }))
@@ -154,11 +154,21 @@ describe("extension runtime API and settings", () => {
         const extension = toExtension({ id: bundle.id, installId: bundle.installId, manifest: bundle.manifest }, bundle)
         const { api, dispose } = createExtensionApi(extension)
 
-        api.commands.register("hello.greet", { title: "Say hello", run: vi.fn() })
-        expect(get(extensionCommandsStore).map((command) => command.id)).toContain("hello.greet")
+        const run = vi.fn()
+        api.commands.register("hello.greet", { title: "Say hello", run })
+
+        const action = getAction("extension_command_hello_greet")
+        expect(action?.name).toBe("Say hello")
+        expect(action?.section).toBe("settings.extensions")
+        expect(listActions().some((item) => item.id === action?.id)).toBe(true)
+        expect(api.commands.list()).toContainEqual({ id: "hello.greet", title: "Say hello", extensionId: "com.test.feature" })
+
+        api.commands.run("hello.greet", "payload")
+        expect(run).toHaveBeenCalledWith("payload")
 
         dispose()
-        expect(get(extensionCommandsStore).map((command) => command.id)).not.toContain("hello.greet")
+        expect(getAction("extension_command_hello_greet")).toBeUndefined()
+        expect(listActions().some((item) => item.id === "extension_command_hello_greet")).toBe(false)
     })
 
     it("runs enabled scripts and stops them when disabled", async () => {

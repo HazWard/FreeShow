@@ -5,7 +5,7 @@
     import { newToast } from "../../utils/common"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
-    import { actionData } from "../actions/actionData"
+    import { getActionMetadata } from "../actions/actionRegistry"
     import { getActionName, getActionTriggerId } from "../actions/actions"
     import { clone } from "../helpers/array"
     import { history } from "../helpers/history"
@@ -178,13 +178,13 @@
         {#each actions.slideActions as action}
             <!-- should be always just one trigger on each action when on a slide -->
             {@const actionId = getActionTriggerId(action.triggers?.[0])}
-            {@const customData = actionData[actionId] || {}}
+            {@const customData = getActionMetadata(actionId)}
             {@const actionValue = action?.actionValues?.[actionId] || action?.actionValues?.[action.triggers?.[0]] || {}}
             {@const specialData = action?.customData?.[actionId] || action?.customData?.[action.triggers?.[0]] || {}}
-            {@const customName = getActionName(actionId, actionValue) || (action.name !== translateText(customData.name) ? action.name : "")}
+            {@const customName = getActionName(actionId, actionValue) || (action.name !== translateText(customData.name || "") ? action.name : "")}
 
             <div class="button {customData.red ? '' : 'white'}">
-                <Button style="padding: 3px;{getCustomStyle(specialData)}" redHover title="{translateText('actions.remove')}: <b>{translateText(customData.name)}</b>{action.name && action.name !== translateText(customData.name) ? `\n${action.name}` : ''}" {zoom} on:click={(e) => deleteSlideAction(e, action.id || actionId)}>
+                <Button style="padding: 3px;{getCustomStyle(specialData)}" redHover title="{translateText('actions.remove')}: <b>{translateText(customData.name || '')}</b>{action.name && action.name !== translateText(customData.name || '') ? `\n${action.name}` : ''}" {zoom} on:click={(e) => deleteSlideAction(e, action.id || actionId)}>
                     {#if customName}<p>{customName}</p>{/if}
                     <Icon id={customData.icon || "actions"} size={0.9} white />
                 </Button>

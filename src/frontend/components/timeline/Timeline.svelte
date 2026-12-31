@@ -7,7 +7,7 @@
     import { activeEdit, activePopup, activeShow, activeTriggerFunction, dictionary, resized, selected, showsCache, special, timecode, timeline as timelineStore } from "../../stores"
     import { DEFAULT_WIDTH } from "../../utils/common"
     import { translateText } from "../../utils/language"
-    import { actionData } from "../actions/actionData"
+    import { getAction } from "../actions/actionRegistry"
     import { clone } from "../helpers/array"
     import Icon from "../helpers/Icon.svelte"
     import FloatingInputs from "../input/FloatingInputs.svelte"
@@ -741,7 +741,7 @@
                             <div class="action-marker {action.type} context #timeline_node" class:selected={selectedActionIds.includes(action.id)} style="left: {(action.time / 1000) * zoomLevel}px; top: 50%;transform: translate(-50%, -50%);" data-title={translateText(action.name)}>
                                 <div class="action-head">
                                     {#if action.type === "action"}
-                                        <Icon id={action.data.triggers?.length === 1 ? actionData[action.data.triggers[0]]?.icon : "actions"} size={0.9} white />
+                                        <Icon id={action.data.triggers?.length === 1 ? getAction(action.data.triggers[0])?.icon || "actions" : "actions"} size={0.9} white />
                                     {:else if typeof action.data?.index === "number"}
                                         {action.data.index + 1}
                                     {/if}
@@ -875,7 +875,7 @@
                             >
                                 <div class="action-head">
                                     {#if action.type === "action"}
-                                        <Icon id={action.data.triggers?.length === 1 ? actionData[action.data.triggers[0]]?.icon : "actions"} size={0.9} white />
+                                        <Icon id={action.data.triggers?.length === 1 ? getAction(action.data.triggers[0])?.icon || "actions" : "actions"} size={0.9} white />
                                     {:else if typeof action.data?.index === "number"}
                                         {action.data.index + 1}
                                     {/if}

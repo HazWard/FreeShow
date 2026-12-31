@@ -2,7 +2,6 @@
     import { createEventDispatcher } from "svelte"
     import type { Condition } from "../../../types/Show"
     import { actionRevealUsed, actions, activePopup, ai, audioPlaylists, audioStreams, categories, effects, emitters, obsData, outputs, overlays, popupData, projects, scenes, shows, stageShows, styles, templates, timers, variables } from "../../stores"
-    import { extensionCommandsStore } from "../../utils/extensionCommands"
     import { translateText } from "../../utils/language"
     import { formatSearch } from "../../utils/search"
     import { isConditionMet } from "../edit/scripts/itemHelpers"
@@ -22,9 +21,8 @@
     import { getGlobalGroupName } from "../show/tools/groups"
     import Center from "../system/Center.svelte"
     import CustomInput from "./CustomInput.svelte"
-    import { actionData } from "./actionData"
+    import { actionRegistry, getAction } from "./actionRegistry"
     import { getActionName, getActionTriggerId } from "./actions"
-    import { API_ACTIONS } from "./api"
 
     export let list = false
     export let full = false
@@ -84,79 +82,65 @@
     const rtmpOutputs = Object.values($outputs).some((a) => a.rtmp)
     const smartEnabled = !!$ai?.enabled
 
-    let previousSection = ""
-    $: ACTIONS = [
-        ...Object.keys(API_ACTIONS)
-            .map((id) => {
-                let data = actionData[id] || {}
-                let name = translateText(data.name || "", null, data.replace) || id
-                let icon = data.icon || "actions"
-                let common = !!data.common
+    $: ACTIONS = $actionRegistry
+        .filter((action) => {
+            if (!action.listed) return false
 
-                if (data.SECTION) previousSection = data.SECTION
-                return { id, name, icon, common, section: previousSection }
-            })
-            .filter(({ id }) => {
-                // don't show actions with no custom data
-                if (!actionData[id]) return false
-                // remove uncommon
-                if (commonOnly && !actionData[id].common) return false
-                // show if it is the currently selected
-                if (id === actionId) return true
-                // don't show action if incompatible with any existing action (and no wait action is added)
-                if (!existingActionsFiltered.find((a) => a.includes("wait")) && actionData[id].incompatible?.find((id) => existingActionsFiltered.includes(id))) return false
-                // don't display GET actions
-                if (id.includes("get_")) return false
+            const id = action.id
+            // remove uncommon built-ins (runtime actions stay visible)
+            if (commonOnly && !action.common && action.builtIn) return false
+            // show if it is the currently selected
+            if (id === actionId) return true
+            // don't show action if incompatible with any existing action (and no wait action is added)
+            if (!existingActionsFiltered.find((a) => a.includes("wait")) && action.incompatible?.find((id) => existingActionsFiltered.includes(id))) return false
+            // don't display GET actions
+            if (id.includes("get_")) return false
 
-                // remove any OBS ones if not enabled
-                if (id.startsWith("obs_") && !obsEnabled) return false
-                // remove any Spotify ones if not active
-                if (id.startsWith("spotify_") && !spotifyEnabled) return false
-                // remove WebRTC actions if no WebRTC outputs exist
-                if (id.includes("webrtc_") && !webRtcOutputs) return false
-                // remove RTMP actions if no RTMP outputs exist
-                if (id.includes("rtmp_") && !rtmpOutputs) return false
-                // remove Smart actions if not enabled
-                if (id.includes("smart_") && !smartEnabled) return false
+            // remove any OBS ones if not enabled
+            if (id.startsWith("obs_") && !obsEnabled) return false
+            // remove any Spotify ones if not active
+            if (id.startsWith("spotify_") && !spotifyEnabled) return false
+            // remove WebRTC actions if no WebRTC outputs exist
+            if (id.includes("webrtc_") && !webRtcOutputs) return false
+            // remove RTMP actions if no RTMP outputs exist
+            if (id.includes("rtmp_") && !rtmpOutputs) return false
+            // remove Smart actions if not enabled
+            if (id.includes("smart_") && !smartEnabled) return false
 
-                // show if it has an input (because you probably want to have multiple)
-                // if (actionData[actionId]?.input) return true
-                // remove already added or custom ones
-                if (removeActions.includes(id) || (!actionData[id].canAddMultiple && existingActionsFiltered.includes(id))) return false
-                // custom slide actions list
-                if (list && !full && !slideActions.includes(id)) return false
-                // if (list && id.includes("index_select")) return false
-                return true
-            }),
-        // extension commands
-        ...((list && !full) || mode
-            ? []
-            : $extensionCommandsStore.map((command) => ({
-                  id: command.actionId,
-                  name: command.title,
-                  icon: "actions",
-                  common: false,
-                  section: "settings.extensions"
-              }))),
-        // custom special
-        ...((list && !full) || mode ? [] : [{ id: "wait", name: translateText("animate.wait"), icon: "time_in", common: true, section: "popup.action" }])
-    ].map((a, i) => {
-        if (i === 0) usedSections = []
+            // wait is only available for full action lists
+            if (id === "wait" && ((list && !full) || !!mode)) return false
+            // remove already added or custom ones
+            if (removeActions.includes(id) || (!action.canAddMultiple && existingActionsFiltered.includes(id))) return false
+            // custom slide actions list (runtime extension actions are always available)
+            if (list && !full && !slideActions.includes(id) && action.builtIn) return false
+            return true
+        })
+        .map((action) => ({
+            id: action.id,
+            name: translateText(action.name || "", null, action.replace) || action.id,
+            icon: action.icon || "actions",
+            common: !!action.common,
+            section: action.section || ""
+        }))
+        .map((a, i) => {
+            if (i === 0) usedSections = []
 
-        let section = a.section || ""
+            let section = a.section || ""
 
-        if (usedSections.includes(section)) section = ""
-        if (section) usedSections.push(section)
+            if (usedSections.includes(section)) section = ""
+            if (section) usedSections.push(section)
 
-        return { ...a, section }
-    })
+            return { ...a, section }
+        })
+
+    $: selectedAction = actionId ? $actionRegistry.find((action) => action.id === getActionTriggerId(actionId)) || getAction(actionId) : undefined
 
     let pickAction = false
 
     let input = ""
     $: if (actionId && !pickAction) loadInputs()
     function loadInputs() {
-        input = actionData[getActionTriggerId(actionId)]?.input || ""
+        input = getAction(getActionTriggerId(actionId))?.input || ""
 
         if (!list || full) return
 
@@ -267,7 +251,7 @@
     {#if actionId && !pickAction && !full}
         <CombinedInput textWidth={38}>
             <Button on:click={() => (pickAction = true)} style="width: 100%;" center dark>
-                <Icon id={actionData[actionId]?.icon || "actions"} right />
+                <Icon id={selectedAction?.icon || "actions"} right />
                 <p style="display: contents;">{findName(actionId)}</p>
             </Button>
         </CombinedInput>
@@ -337,7 +321,7 @@
                     </MaterialButton>
                 {/if}
 
-                {#if actionId && actionData[getActionTriggerId(actionId)]?.canAddMultiple}
+                {#if actionId && selectedAction?.canAddMultiple}
                     <MaterialButton style="padding: 5px;" title="actions.duplicate" on:click={() => dispatch("duplicate")}>
                         <Icon id="duplicate" size={0.9} white />
                     </MaterialButton>

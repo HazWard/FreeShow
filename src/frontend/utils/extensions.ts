@@ -4,13 +4,13 @@ import type { Themes } from "../../types/Settings"
 import { OUTPUT } from "../../types/Channels"
 import { Main } from "../../types/IPC/Main"
 import { requestMain } from "../IPC/main"
+import { getAction, listActions, registerAction, unregisterAction } from "../components/actions/actionRegistry"
 import { runActionId, runActionByName } from "../components/actions/actions"
 import { toggleOutputs } from "../components/helpers/output"
 import { newToast } from "./common"
 import { send } from "./request"
 import { onStreamFrame } from "./streamPort"
 import { actions, activeDrawerTab, activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, activeTimers, categories, dictionary, focusMode, groups, loaded, os, outputCache, outputDisplay, outputSlideCache, outputState, outputs, playingAudio, playingVideos, profiles, projects, quickSearchActive, settingsTab, shows, showsCache, slideTimers, special, theme as themeStore, themes as themesStore, timers, version } from "../stores"
-import { getExtensionCommand, listExtensionCommands, registerExtensionCommand, unregisterExtensionCommand } from "./extensionCommands"
 
 export interface Extension {
     id: string
@@ -252,11 +252,14 @@ export function emitExtensionEvent(event: string, data?: any) {
     })
 }
 
-async function runBuiltInAction(id: string, data?: any) {
-    const { API_ACTIONS } = await import("../components/actions/api")
-    const action = (API_ACTIONS as any)[id]
-    if (!action) throw new Error(`Unknown action: ${id}`)
-    return await action(data, { source: "extension" })
+function extensionCommandActionId(id: string): string {
+    return "extension_command_" + id.replace(/[^a-zA-Z0-9_-]/g, "_")
+}
+
+async function runRegisteredAction(id: string, data?: any) {
+    const action = getAction(id)
+    if (!action?.run) throw new Error(`Unknown action: ${id}`)
+    return await action.run(data, { source: "extension" })
 }
 
 export async function uninstallExtension(id: string) {
@@ -381,33 +384,44 @@ export function createExtensionApi(ext: Extension) {
                 const updated = get(outputs)[outputId]
                 if (updated) send(OUTPUT, ["UPDATE_BOUNDS"], { id: outputId, ...updated })
             }),
-            nextSlide: gate("app:control", () => runBuiltInAction("next_slide")),
-            previousSlide: gate("app:control", () => runBuiltInAction("previous_slide")),
-            startShow: gate("app:control", (showId: string) => runBuiltInAction("start_show", { id: showId })),
-            clearSlide: gate("app:control", () => runBuiltInAction("clear_slide")),
-            clearAll: gate("app:control", () => runBuiltInAction("clear_all"))
+            nextSlide: gate("app:control", () => runRegisteredAction("next_slide")),
+            previousSlide: gate("app:control", () => runRegisteredAction("previous_slide")),
+            startShow: gate("app:control", (showId: string) => runRegisteredAction("start_show", { id: showId })),
+            clearSlide: gate("app:control", () => runRegisteredAction("clear_slide")),
+            clearAll: gate("app:control", () => runRegisteredAction("clear_all"))
         },
 
         actions: {
             run: gate("actions:run", (actionId: string) => runActionId(actionId, "extension")),
             runByName: gate("actions:run", (name: string) => runActionByName(name, "extension")),
-            trigger: gate("actions:run", (id: string, data?: any) => runBuiltInAction(id, data))
+            trigger: gate("actions:run", (id: string, data?: any) => runRegisteredAction(id, data))
         },
 
         commands: {
             register: gate("commands", (id: string, command: { title?: string; run: (...args: any[]) => any }) => {
                 if (!id || !command || typeof command.run !== "function") return
-                registerExtensionCommand({ id, title: command.title || id, run: command.run, extensionId: ext.id })
-                disposers.push(() => unregisterExtensionCommand(id, ext.id))
+                const dispose = registerAction({
+                    id: extensionCommandActionId(id),
+                    name: command.title || id,
+                    icon: "actions",
+                    section: "settings.extensions",
+                    owner: ext.id,
+                    extensionId: ext.id,
+                    commandId: id,
+                    run: (...args: any[]) => command.run(...args)
+                })
+                disposers.push(dispose)
             }),
-            unregister: gate("commands", (id: string) => unregisterExtensionCommand(id, ext.id)),
-            run: gate("commands", (id: string, ...args: any[]) => getExtensionCommand(id)?.run(...args)),
+            unregister: gate("commands", (id: string) => unregisterAction(extensionCommandActionId(id), ext.id)),
+            run: gate("commands", (id: string, ...args: any[]) => getAction(extensionCommandActionId(id))?.run?.(...args)),
             list: gate("commands", () =>
-                listExtensionCommands().map((a) => ({
-                    id: a.id,
-                    title: a.title,
-                    extensionId: a.extensionId
-                }))
+                listActions()
+                    .filter((action) => action.extensionId && action.commandId)
+                    .map((action) => ({
+                        id: action.commandId!,
+                        title: action.name || action.commandId!,
+                        extensionId: action.extensionId!
+                    }))
             )
         },
 

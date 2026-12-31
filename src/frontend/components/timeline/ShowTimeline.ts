@@ -1,7 +1,7 @@
 import { get, type Unsubscriber } from "svelte/store"
 import type { LayoutRef } from "../../../types/Show"
 import { actions, activeShow, outputs, showsCache, timelineRecordingAction } from "../../stores"
-import { actionData } from "../actions/actionData"
+import { getAction } from "../actions/actionRegistry"
 import { getFirstActiveOutput, setOutput } from "../helpers/output"
 import { updateOut } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
@@ -113,7 +113,7 @@ export class ShowTimeline {
                 const action: any = { triggers: [id] }
                 if (data) action.actionValues = { [id]: data }
 
-                if (callback) callback({ type: "action", name: actionData[id]?.name || "", data: action })
+                if (callback) callback({ type: "action", name: getAction(id)?.name || "", data: action })
             }
 
             timelineRecordingAction.set({ id: "" })

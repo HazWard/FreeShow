@@ -7,7 +7,7 @@
     import CreateAction from "../../actions/CreateAction.svelte"
     import HidValues from "../../actions/HidValues.svelte"
     import MidiValues from "../../actions/MidiValues.svelte"
-    import { actionData } from "../../actions/actionData"
+    import { getAction } from "../../actions/actionRegistry"
     import type { API_midi } from "../../actions/api"
     import { customActionActivations } from "../../actions/customActivation"
     import { hidInListen } from "../../actions/hid"
@@ -121,7 +121,7 @@
         if (!triggerId) return
 
         // Check if this action type can have multiple instances
-        const data = actionData[triggerId.split(":")[0]] // remove unique suffix if present
+        const data = getAction(triggerId)
         const canAddMultiple = data?.canAddMultiple
 
         // For actions that can't have multiple instances, find and replace existing
@@ -181,7 +181,7 @@
         let actionId = e.detail.id || ""
         if (!actionId) return
 
-        const canAddMultiple = actionData[actionId]?.canAddMultiple
+        const canAddMultiple = getAction(actionId)?.canAddMultiple
         if (canAddMultiple && !actionId.includes(":")) actionId += ":" + uid(5)
 
         if (e.detail.index !== undefined) index = e.detail.index
@@ -238,7 +238,8 @@
 
         // auto name (if empty or not changed by user)
         if ((action.name || "") === autoActionName && action.triggers.length === 1) {
-            autoActionName = translateText(actionData[e.detail.id]?.name || "", null, actionData[e.detail.id]?.replace || []) || e.detail.id
+            const actionConfig = getAction(e.detail.id)
+            autoActionName = translateText(actionConfig?.name || "", null, actionConfig?.replace || []) || e.detail.id
             if (autoActionName) action.name = autoActionName
         }
 
